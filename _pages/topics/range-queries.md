@@ -1,15 +1,15 @@
 ---
 layout: post
 title: "Range Queries"
-description: "Answering questions about a range of an array while the array changes. A segment tree stores a summary per node, lazy propagation updates a whole range with one tag, a walk descends the tree to find a position, a Fenwick tree does prefix sums in less code once the values are compressed to ranks, and a difference array counts interval coverage in one pass."
+description: "Answering questions about a range of an array while the array changes. A segment tree stores a summary per node, lazy propagation updates a whole range with one tag, a walk descends the tree to find a position, a Fenwick tree does prefix sums in less code once the values are compressed to ranks, a difference array counts interval coverage in one pass, and two Fenwick trees answer sums whose weights depend on the query."
 permalink: /blog/range-queries/
-last_updated: 2026-11-01
+last_updated: 2026-11-29
 author: Lam Nguyen
 toc:
   sidebar: right
 ---
 
-Answering questions about a range of an array while the array changes. A segment tree stores a summary per node, [lazy propagation](#lazy-segment-tree) updates a whole range with one tag, a walk descends the tree to find a position, a Fenwick tree does prefix sums in less code once the values are compressed to ranks, and a difference array counts interval coverage in one pass.
+Answering questions about a range of an array while the array changes. A segment tree stores a summary per node, [lazy propagation](#lazy-segment-tree) updates a whole range with one tag, a walk descends the tree to find a position, a Fenwick tree does prefix sums in less code once the values are compressed to ranks, a difference array counts interval coverage in one pass, and [two Fenwick trees](#two-fenwick-trees) answer sums whose weights depend on the query.
 
 <details markdown="1">
 <summary>C++ template used by every implementation on this page</summary>
@@ -893,6 +893,173 @@ Example 3 shows the $$-1$$ case. In `nums = [2,3,1]`, value 1 has to travel from
 
 When an operation moves things one step at a time, ask **which positions each item has to pass through**. That turns a search over choices into a fixed set, a union of intervals, which a difference array counts in one pass. Once the forced part is paid for, the rest is often a classic count. Here it is the number of inversions, the exact cost of sorting by adjacent swaps.
 
+## Two Fenwick Trees for Weighted Sums {#two-fenwick-trees}
+
+A Fenwick tree answers range sums over one fixed array. Some queries weight each element by its position _inside the query_, so the array you would want to sum is different for every query. The way out is a line of algebra: split the weight into a part that belongs to the index and a part that belongs to the query. The index part becomes a second array, the query part becomes a multiplier applied after the sum, and each array gets its own Fenwick tree.
+
+### The problem
+
+[LeetCode 4128 — Weighted Range Sum Queries](https://leetcode.com/problems/weighted-range-sum-queries/): write $$a_i$$ for `nums[i]`, $$0$$-indexed. Process queries in order. `[1, idx, val]` sets $$a_{\text{idx}} = \text{val}$$, and `[2, l, r]` asks for the weighted sum
+
+$$
+W(l, r) = \sum_{i=l}^{r} (i - l + 1)\, a_i = a_l + 2a_{l+1} + \dots + (r - l + 1)\, a_r.
+$$
+
+There are up to $$10^5$$ elements and $$10^5$$ queries, and every value is between $$1$$ and $$10^5$$. In the first example, `nums = [1,2,3,4,5]` and the query `[2,0,2]` asks for $$1 \cdot 1 + 2 \cdot 2 + 3 \cdot 3 = 14$$.
+
+### The first instinct, and why it stalls
+
+Without the weights this is [LeetCode 307](https://leetcode.com/problems/range-sum-query-mutable/). One Fenwick tree over `nums` answers each range sum in $$O(\log n)$$ and absorbs each point update in $$O(\log n)$$. So the instinct is to store the weighted values in the tree instead.
+
+But which weights? The weight of $$a_i$$ is $$i - l + 1$$, and $$l$$ comes from the query. The same element $$a_2$$ has weight $$3$$ in the query $$(0, 2)$$ and weight $$2$$ in the query $$(1, 3)$$. No single weighted array serves every query. Keeping one tree per left endpoint means $$n$$ trees, and every update would touch all of them. Summing each query directly costs $$O(n)$$, which is $$10^{10}$$ steps in the worst case.
+
+### What changes when the left end moves
+
+The question that unblocks it: **how does the answer change when $$l$$ moves?** Compare $$W(l-1, r)$$ with $$W(l, r)$$. Every element of $$[l, r]$$ gains exactly one unit of weight, and $$a_{l-1}$$ joins with weight $$1$$. Writing $$S(l, r) = \sum_{i=l}^{r} a_i$$ for the plain sum,
+
+$$
+W(l - 1, r) = W(l, r) + S(l - 1, r).
+$$
+
+Moving the start by one step adds one plain sum. Push the same idea all the way. If the weights started counting at index $$0$$ instead of at $$l$$, element $$a_i$$ would weigh $$i + 1$$ instead of $$i - l + 1$$. The difference is exactly $$l$$, the same for every element in the range:
+
+$$
+(i - l + 1)\, a_i = (i + 1)\, a_i - l \cdot a_i.
+$$
+
+### Split the weight
+
+Sum that identity over $$[l, r]$$:
+
+$$
+W(l, r) = \sum_{i=l}^{r} (i + 1)\, a_i \;-\; l \sum_{i=l}^{r} a_i.
+$$
+
+Neither sum mentions the query anymore, except through its endpoints. The first is a range sum of the array $$b_i = (i + 1)\, a_i$$, which is fixed up to point updates, just like $$a$$. The query's $$l$$ appears only outside, as a multiplier. So keep **two Fenwick trees**, one over $$a$$ and one over $$b$$, and answer each query with two range sums.
+
+Check it on the last query of the first example, `[2,3,4]` on `nums = [1,2,6,4,5]`, so $$l = 3$$:
+
+| $$i$$ | $$a_i$$ | $$(i+1)\, a_i$$ | $$(i - l + 1)\, a_i$$ |
+| ----- | ------- | --------------- | --------------------- |
+| 3     | 4       | 16              | 4                     |
+| 4     | 5       | 25              | 10                    |
+| sum   | 9       | 41              | 14                    |
+
+The split gives $$41 - 3 \cdot 9 = 14$$, the same as summing the last column directly.
+
+### Updates are deltas
+
+A Fenwick tree adds, it does not assign. To set $$a_{\text{idx}} = \text{val}$$, keep a copy of the current array and add the change $$d = \text{val} - a_{\text{idx}}$$. The plain tree gets $$d$$ at position $$\text{idx}$$, and the weighted tree gets $$(\text{idx} + 1)\, d$$. Both trees must see the same change, or they drift apart and every later answer is wrong.
+
+There is a small gift in the indexing. A Fenwick tree is $$1$$-indexed, so $$a_i$$ lives at position $$p = i + 1$$, and the weight $$i + 1$$ is just $$p$$. The weighted tree multiplies every addition by its own position. That is why one class with a `weighted` flag covers both trees: `add(i, u)` stores `i * u` when the flag is set.
+
+<details markdown="1">
+<summary>C++ implementation</summary>
+
+```cpp
+class FenwickTree {
+private:
+    int n;
+    bool weighted;
+    vi nums;
+    vector<ll> ft;
+public:
+    FenwickTree(int n, vi nums, bool weighted = false) : n(n), weighted(weighted), nums(nums) {
+        ft.assign(n+1, 0);
+        REP(i, n) add(i+1, nums[i]);
+    }
+    void update(int i, int u) {           // set position i (1-indexed) to u
+        add(i, u - nums[i-1]);
+        nums[i-1] = u;
+    }
+    void add(int i, int u) {              // the weighted tree stores i * u
+        ll coeff = weighted ? i : 1;
+        for (; i <= n; i += i&-i) ft[i] += coeff * u;
+    }
+    ll sum(int i) {
+        ll r = 0;
+        for (; i > 0; i -= i&-i) r += ft[i];
+        return r;
+    }
+    ll sum(int l, int r) { return sum(r) - sum(l-1); }
+};
+
+class Solution {
+public:
+    vector<ll> rangeWeightedSum(vi& nums, vii& queries) {
+        // (i - l + 1) * nums[i] = (i + 1) * nums[i] - l * nums[i]
+        int n = sz(nums);
+        FenwickTree ft_normal(n, nums, false);   // nums[i]
+        FenwickTree ft_weight(n, nums, true);    // (i + 1) * nums[i]
+
+        vector<ll> ans;
+        for (auto& q : queries) {
+            int t = q[0];
+            if (t == 1) {
+                int i = q[1], val = q[2];
+                ft_normal.update(i+1, val);
+                ft_weight.update(i+1, val);
+            }
+            else if (t == 2) {
+                int l = q[1], r = q[2];
+                ll res = ft_weight.sum(l+1, r+1) - (ll)l * ft_normal.sum(l+1, r+1);
+                ans.pb(res);
+            }
+        }
+        return ans;
+    }
+};
+```
+
+</details>
+
+Building the trees costs $$O(n \log n)$$, each query or update costs $$O(\log n)$$, and memory is $$O(n)$$. The largest answer comes from the whole array with every value at $$10^5$$: $$10^5 \cdot \frac{n(n+1)}{2} \approx 5 \cdot 10^{14}$$. That overflows 32 bits, so both trees and every sum are 64-bit. The change $$\text{val} - a_{\text{idx}}$$ stays within $$\pm 10^5$$, so it can stay an `int`.
+
+### The same split on the update side
+
+The classic use of two Fenwick trees is range add with range sum, and it is the same algebra. Add $$x$$ to $$a[l..r]$$ by writing it into a difference array: $$d_l \mathrel{+}= x$$ and $$d_{r+1} \mathrel{-}= x$$, so that $$a_j = \sum_{i \le j} d_i$$. A prefix sum of $$a$$ then counts each $$d_i$$ once for every $$j$$ between $$i$$ and $$k$$:
+
+$$
+\sum_{j=1}^{k} a_j = \sum_{i=1}^{k} (k - i + 1)\, d_i = (k + 1) \sum_{i \le k} d_i \;-\; \sum_{i \le k} i \cdot d_i.
+$$
+
+The weight $$k - i + 1$$ mixes the query ($$k$$) with the index ($$i$$), and it splits the same way: one tree over $$d_i$$, one over $$i \cdot d_i$$, with the query's $$k + 1$$ applied outside.
+
+```cpp
+struct BIT {
+    int n; vector<ll> t;
+    BIT(int n) : n(n), t(n+1, 0) {}
+    void add(int i, ll x) { for (; i <= n; i += i&-i) t[i] += x; }
+    ll sum(int i) { ll r = 0; for (; i > 0; i -= i&-i) r += t[i]; return r; }
+};
+struct RangeAddRangeSum {
+    int n; BIT d, id;          // d_i and i * d_i, 1-indexed
+    RangeAddRangeSum(int n) : n(n), d(n), id(n) {}
+    void point(int i, ll x) { if (i > n) return; d.add(i, x); id.add(i, i * x); }
+    void range_add(int l, int r, ll x) { point(l, x); point(r+1, -x); }
+    ll prefix(int k) { return (ll)(k + 1) * d.sum(k) - id.sum(k); }
+    ll sum(int l, int r) { return prefix(r) - prefix(l-1); }
+};
+```
+
+In the query problem the weight counts up from the query's left end. Here it counts down to the prefix's right end. The split is the same, and so is the pair of trees.
+
+### More terms, more trees
+
+Nothing limits this to linear weights. Square the weight and expand:
+
+$$
+(i - l + 1)^2 a_i = (i+1)^2 a_i \;-\; 2l\,(i+1)\, a_i \;+\; l^2 a_i,
+$$
+
+so three trees, over $$(i+1)^2 a_i$$, $$(i+1)\, a_i$$, and $$a_i$$, answer $$\sum (i - l + 1)^2 a_i$$. A weight that is a polynomial of degree $$k$$ in $$i - l$$ needs $$k + 1$$ trees. More generally, any weight that can be written as a sum of products $$f(i) \cdot g(\text{query})$$ works, with one tree per product. Geometric weights are a single product, $$x^{i-l} = x^i \cdot x^{-l}$$, which is why a [polynomial hash](/blog/hashing/#rolling-hash) of any substring can be read off prefix sums.
+
+A segment tree solves the original problem too. Each node stores its plain sum $$S$$ and its weighted sum $$W$$, counted from the node's own left end. When two children merge, the right child's weights all shift by the length of the left child, so $$W = W_L + W_R + \lvert L \rvert \cdot S_R$$. That is the moving-left-end identity again. Reach for the segment tree when the updates are ranges as well. Otherwise the two Fenwick trees are less code.
+
+### The takeaway
+
+When a weight depends on both the element and the query, expand it until every term is a product of an index-only factor and a query-only factor. Each index-only factor becomes its own array in its own Fenwick tree. Each query-only factor multiplies that tree's range sum after the query. You need one tree per term.
+
 ## From the Notebook {#notebook}
 
 Implementations from my [competitive programming notebook](https://github.com/lamng3/competitive-programming-notebook), tagged with their [USACO Guide](https://usaco.guide/) level where they have one.
@@ -942,6 +1109,12 @@ Implementations from my [competitive programming notebook](https://github.com/la
 - [LeetCode 1109 — Corporate Flight Bookings](https://leetcode.com/problems/corporate-flight-bookings/) (difference array)
 - [CSES — Inversion Probability](https://cses.fi/problemset/task/1728) and [SPOJ — INVCNT](https://www.spoj.com/problems/INVCNT/) (inversion counting)
 
+**Two Fenwick Trees for Weighted Sums**
+
+- [LeetCode 4128 — Weighted Range Sum Queries](https://leetcode.com/problems/weighted-range-sum-queries/)
+- [LeetCode 307 — Range Sum Query - Mutable](https://leetcode.com/problems/range-sum-query-mutable/) (one tree, no weights: the warm-up)
+- [CSES — Polynomial Queries](https://cses.fi/problemset/task/1736) (add $$1, 2, 3, \dots$$ across a range, then range sums: the weight moves into the update)
+
 ## Further reading {#further-reading}
 
 **Segment Tree**
@@ -961,3 +1134,7 @@ Implementations from my [competitive programming notebook](https://github.com/la
 - [CP-Algorithms — Segment Tree](https://cp-algorithms.com/data_structures/segment_tree.html) — see "Searching for the first element greater than a given amount."
 - [USACO Guide — More Applications of Segment Tree](https://usaco.guide/plat/segtree-ext?lang=cpp) — the "Walking on a Segment Tree" section.
 - [Potential method (Wikipedia)](https://en.wikipedia.org/wiki/Potential_method) — the amortized-analysis framing behind the `head` pointer.
+
+**Two Fenwick Trees for Weighted Sums**
+
+- [CP-Algorithms — Fenwick Tree](https://cp-algorithms.com/data_structures/fenwick.html): the section "Range Update and Range Query" builds range add with range sum from two trees, writing the same identity with the factors arranged differently.

@@ -1,5 +1,9 @@
 # Newest first. Keep this to the notes you still want on the algorithms index.
 # Drop a line when it is no longer current.
+- date: "2026-11-29"
+  title: Two Fenwick Trees for Weighted Sums
+  topic: Range Queries
+  url: /blog/range-queries/#two-fenwick-trees
 - date: "2026-11-21"
   title: Batch-Dynamic Connectivity
   topic: Graph Theory

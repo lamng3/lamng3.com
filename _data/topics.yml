@@ -38,6 +38,8 @@
       title: Fenwick Tree with Coordinate Compression
     - id: difference-array
       title: Difference Arrays and Inversion Counts
+    - id: two-fenwick-trees
+      title: Two Fenwick Trees for Weighted Sums
 - slug: priority-queues
   title: Priority Queues
   sections:
