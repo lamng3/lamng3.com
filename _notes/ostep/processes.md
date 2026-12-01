@@ -150,3 +150,18 @@ Process can be in one of three states:
 - Blocked: process is not ready to run until another event happens
 
 A process can move between running and ready as it is being scheduled or descheduled by the scheduling policy. Once a process is blocked, OS will keep it until an event occurs.
+
+| Time | Process₀ | Process₁ | Notes |
+| :---: | :---: | :---: | :--- |
+| 1 | Running | Ready | |
+| 2 | Running | Ready | |
+| 3 | Running | Ready | Process₀ initiates I/O |
+| 4 | Blocked | Running | Process₀ is blocked, |
+| 5 | Blocked | Running | so Process₁ runs |
+| 6 | Blocked | Running | |
+| 7 | Ready | Running | I/O done |
+| 8 | Ready | Running | Process₁ now done |
+| 9 | Running | – | |
+| 10 | Running | – | Process₀ now done |
+
+## Data Structures
