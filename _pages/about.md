@@ -14,7 +14,7 @@ description: >-
 
 <section id="about" class="intro">
   <p><strong>I build semantic data infrastructure for trustworthy AI agents.</strong></p>
-  <p>I work on AI for science at the Center for Materials Data Science and agentic security at Microsoft. I want agents to get the right context, from the right source, at a bounded cost. I apply methods from <em>databases</em> and <em>algorithms</em> to LLM reasoning: vector search, agent memory, natural language interfaces, and fast, verifiable query processing.</p>
+  <p>I work on AI for science and research computing at the Center for Materials Data Science and agentic security at Microsoft. I want agents to get the right context, from the right source, at a bounded cost. I apply methods from <em>databases</em> and <em>algorithms</em> to LLM reasoning: vector search, agent memory, natural language interfaces, and fast, verifiable query processing.</p>
   <p><strong>Research interests</strong></p>
   <ul class="interests">
     <li><strong>Vector search</strong>: graph-based indexing, hardware-aware algorithms, and graph theory.</li>
@@ -54,7 +54,7 @@ description: >-
 <section id="experience">
   <h2>Experience</h2>
   <ul class="timeline">
-    <li><span><strong>Center for Materials Data Science</strong> · Applied Researcher</span><time>2026–Present</time></li>
+    <li><span><strong>Center for Materials Data Science</strong> · Member of Technical Staff</span><time>2026–Present</time></li>
     <li><span><strong>Microsoft</strong> · Software Engineer</span><time>2025–2026</time></li>
     <li><span><strong>Center for Materials Data Science</strong> · Affiliate Researcher</span><time>2025–2026</time></li>
     <li><span><strong>Center for Materials Data Science</strong> · Graduate Student Researcher</span><time>2024–2025</time></li>
