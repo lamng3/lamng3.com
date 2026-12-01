@@ -72,4 +72,53 @@ A process can move between running and ready as it is being scheduled or desched
 |  9   | Running  |    –     |                       |
 |  10  | Running  |    –     | Process₀ now done     |
 
-## Data structures
+## Data Structures
+OS needs data structures to track state of each processes, so it knows when to wake up a process and ready it to run again. Lifecycle states of a process is demonstrated below. 
+
+| State | Meaning |
+| :--- | :--- |
+| `UNUSED` | Empty slot in the OS process table |
+| `EMBRYO` | Process is being initialized (`fork()`) |
+| `SLEEPING` | Waiting for I/O or an event (`chan`) |
+| `RUNNABLE` | Ready to run, waiting in queue for the CPU |
+| `RUNNING` | Currently executing instructions on a CPU |
+| `ZOMBIE` | Exited, waiting for parent (`wait()`) to clean it up |
+
+Example code in C++
+```cpp
+// save CPU state needed to pause and resume a process
+struct context {
+    uintptr_t eip = 0;          // next instruction to run (instruction pointer)
+    uintptr_t esp = 0;          // top of call stack (stack pointer)
+    int registers[6] = {0};     // general-purpose registers
+};
+
+// lifecycle states of a process
+enum proc_state { UNUSED, EMBRYO, SLEEPING, RUNNABLE, RUNNING, ZOMBIE };
+
+// dummy placeholder for user-mode state saved during a syscall/interrupt
+struct trapframe { int syscall_num = 0; };
+
+// process control block (PCB)
+struct proc {
+    int pid = 0;
+    proc_state state = UNUSED;
+    proc* parent = nullptr;
+
+    // memory
+    vector<uint8_t> mem;        // process memory
+    vector<uint8_t> kstack;     // kernel stack for this process
+
+    // execution and scheduling
+    context ctx;                // saved registers for context switching
+    trapframe tg;               // saved state for current interrupt/syscall
+    string chan;                // event it's sleeping on
+    bool killed = false;
+
+    // filesystem
+    vector<string> ofile;       // open files
+    string cwd = "/";           // current working directory
+};
+```
+
+When a process is stopped, its registers will be saved to the register context, so the OS can restores these registers to resume running. More about this will be available in **Context Switch** section.
