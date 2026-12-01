@@ -93,4 +93,60 @@ The idea of **paging** is to cut the book into fixed-size sheets of paper, so in
 
 In figure (number this), the CPU tries to read page 1, however, our page table only has page 0, so it triggers a page fault. The OS picks this up, go to the disk to get page 1, put it inside RAM and tell the CPU to retry. Next time, the CPU is able to find page 1.
 
-The ideas of **swapping** is to move a sheet we have not looked for in a while and move back to temporary bin (*swap space*).
+The ideas of **swapping** is to move a sheet we have not looked for in a while and move back to temporary bin (*swap space*). 
+
+## Allocating resources
+OS allocates memory for the program's **run-time stack** (e.g. local variables, function parameters, return addresses).
+
+OS also allocates memory for the program's **heap**. In C programs, the heap is used for dynamically-allocated data (e.g. `malloc()`). This is needed for data structures like linked lists, hash tables, trees. 
+
+## Process States
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 260" width="100%" role="img" aria-label="Process state transitions between Running, Ready, and Blocked">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+    </marker>
+    <marker id="arrow-danger" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--danger, #dc2626)" />
+    </marker>
+    <marker id="arrow-success" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success, #16a34a)" />
+    </marker>
+  </defs>
+
+  
+  <circle cx="115" cy="70" r="46" fill="var(--success, #16a34a)" fill-opacity="0.12" stroke="currentColor" stroke-width="1.5" />
+  <text x="115" y="75" text-anchor="middle" font-size="14" font-weight="bold" fill="currentColor">Running</text>
+
+  
+  <circle cx="385" cy="70" r="46" fill="var(--accent, #2563eb)" fill-opacity="0.12" stroke="currentColor" stroke-width="1.5" />
+  <text x="385" y="75" text-anchor="middle" font-size="14" font-weight="bold" fill="currentColor">Ready</text>
+
+  
+  <circle cx="250" cy="195" r="46" fill="var(--danger, #dc2626)" fill-opacity="0.12" stroke="currentColor" stroke-width="1.5" />
+  <text x="250" y="200" text-anchor="middle" font-size="14" font-weight="bold" fill="currentColor">Blocked</text>
+
+  
+  <line x1="168" y1="60" x2="330" y2="60" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)" />
+  <text x="250" y="48" text-anchor="middle" font-size="13" fill="currentColor">Descheduled</text>
+
+  
+  <line x1="332" y1="80" x2="170" y2="80" stroke="var(--success, #16a34a)" stroke-width="1.5" marker-end="url(#arrow-success)" />
+  <text x="250" y="100" text-anchor="middle" font-size="13" fill="var(--success, #16a34a)">Scheduled</text>
+
+  
+  <line x1="155" y1="107" x2="210" y2="158" stroke="var(--danger, #dc2626)" stroke-width="1.5" marker-end="url(#arrow-danger)" />
+  <text x="160" y="148" text-anchor="end" font-size="13" fill="var(--danger, #dc2626)">I/O: initiate</text>
+
+  
+  <line x1="290" y1="158" x2="345" y2="107" stroke="var(--success, #16a34a)" stroke-width="1.5" marker-end="url(#arrow-success)" />
+  <text x="340" y="148" text-anchor="start" font-size="13" fill="var(--success, #16a34a)">I/O: done</text>
+</svg>
+
+Process can be in one of three states:
+- Running: process is running in processor, executing its instructions
+- Ready: process is ready to run, but OS has not chosen to run it yet
+- Blocked: process is not ready to run until another event happens
+
+A process can move between running and ready as it is being scheduled or descheduled by the scheduling policy. Once a process is blocked, OS will keep it until an event occurs.
