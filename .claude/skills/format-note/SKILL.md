@@ -27,6 +27,7 @@ Format the study notes named by `$ARGUMENTS`: one chapter (`<book>/<chapter>`), 
 - A run of `**Term:** definition` paragraphs becomes a list with the term in bold. So do lines that contrast cases, such as early and modern, or one state per line.
 - Within a section, put a definition before the figure that uses it, and the figure before the sentences that walk through it. Don't move text to another section unless it plainly belongs there.
 - Leave one blank line between blocks, no trailing spaces, and tables with aligned pipes.
+- Code goes in a fenced block with a blank line before and after it, and the fence names its language (` ```cpp `, ` ```python `, ` ```bash `, or ` ```text ` for pseudocode), so the page and the editor's preview color it. Add the language when Lam left it off and it is plain which one it is. Never edit the code itself.
 
 ## 4. Figures
 

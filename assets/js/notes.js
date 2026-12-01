@@ -163,9 +163,57 @@
     var text = st.d.text;
     try {
       ui.preview.innerHTML = head + (text.trim() ? MD.render(text) : '<p class="desk-empty">Nothing written yet.</p>');
+      highlightCode(ui.preview);
     } catch (e) {
       ui.preview.textContent = "The preview failed: " + e.message;
     }
+  }
+
+  // Color fenced code the way the published page does. The site uses Rouge, which tags each
+  // token with a short class (k, kt, s, c1, ...) that site.css colors; here highlight.js finds the
+  // tokens, and each gets the class Rouge would give it, inside the same .highlight wrapper.
+  var ROUGE = {
+    keyword: "k",
+    type: "kt",
+    built_in: "nb",
+    literal: "nb",
+    string: "s",
+    char: "se",
+    "char.escape_": "se",
+    comment: "c1",
+    doctag: "c1",
+    meta: "cp",
+    number: "mi",
+    title: "nf",
+    "title.function_": "nf",
+    "title.class_": "nc",
+    operator: "o",
+    punctuation: "p",
+    variable: "n",
+  };
+
+  function highlightCode(root) {
+    var hljs = window.hljs;
+    root.querySelectorAll("pre > code").forEach(function (code) {
+      var pre = code.parentNode;
+      var lang = /language-([\w+#-]+)/.exec(code.className);
+      if (hljs && lang && hljs.getLanguage(lang[1])) {
+        code.innerHTML = hljs.highlight(code.textContent, { language: lang[1], ignoreIllegals: true }).value;
+        // Document order visits a span before the spans inside it, so a preprocessor line is
+        // already "cp" when its own keyword and file name come up.
+        code.querySelectorAll("span[class]").forEach(function (span) {
+          var key = span.className.replace(/hljs-/g, "").trim().split(/\s+/).join(".");
+          var inMeta = span.parentNode.closest && span.parentNode.closest(".cp");
+          var cls = inMeta ? { keyword: "cp", string: "cpf" }[key] || "" : ROUGE[key] || ROUGE[key.split(".")[0]] || "";
+          span.className = cls;
+        });
+      }
+      var wrap = document.createElement("div");
+      wrap.className = "highlight";
+      pre.className = "highlight";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+    });
   }
 
   function escapeHtml(s) {

@@ -358,19 +358,25 @@ pre code {
 .highlight .k,
 .highlight .kd,
 .highlight .kn,
-.highlight .kr {
+.highlight .kr,
+.highlight .kt,
+.highlight .kc,
+.highlight .kp {
   color: #6f4e37;
 }
 .highlight .s,
 .highlight .s1,
 .highlight .s2,
 .highlight .sb,
-.highlight .sc {
+.highlight .sc,
+.highlight .se,
+.highlight .cpf {
   color: #2f5d50;
 }
 .highlight .c,
 .highlight .c1,
 .highlight .cm,
+.highlight .cs,
 .highlight .cp {
   color: #6b6b6b;
   font-style: italic;
@@ -384,6 +390,8 @@ pre code {
 .highlight .mf,
 .highlight .mh,
 .highlight .mo,
+.highlight .mb,
+.highlight .il,
 .highlight .m {
   color: #7a3e2e;
 }
@@ -504,6 +512,9 @@ footer p {
   .highlight .kd,
   .highlight .kn,
   .highlight .kr,
+  .highlight .kt,
+  .highlight .kc,
+  .highlight .kp,
   .highlight .nb,
   .highlight .bp {
     color: #d7b89c;
@@ -512,12 +523,15 @@ footer p {
   .highlight .s1,
   .highlight .s2,
   .highlight .sb,
-  .highlight .sc {
+  .highlight .sc,
+  .highlight .se,
+  .highlight .cpf {
     color: #b7d4c6;
   }
   .highlight .c,
   .highlight .c1,
   .highlight .cm,
+  .highlight .cs,
   .highlight .cp {
     color: #9a968c;
   }
@@ -530,6 +544,8 @@ footer p {
   .highlight .mf,
   .highlight .mh,
   .highlight .mo,
+  .highlight .mb,
+  .highlight .il,
   .highlight .m {
     color: #e0b4a4;
   }
