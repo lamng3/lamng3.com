@@ -59,32 +59,34 @@ Process can be in one of three states:
 
 A process can move between running and ready as it is being scheduled or descheduled by the scheduling policy. Once a process is blocked, OS will keep it until an event occurs.
 
-| Time | Process₀ | Process₁ | Notes                 |
-| :--: | :------: | :------: | :-------------------- |
-|  1   | Running  |  Ready   |                       |
-|  2   | Running  |  Ready   |                       |
+| Time | Process₀ | Process₁ | Notes                  |
+| :--: | :------: | :------: | :--------------------- |
+|  1   | Running  |  Ready   |                        |
+|  2   | Running  |  Ready   |                        |
 |  3   | Running  |  Ready   | Process₀ initiates I/O |
-|  4   | Blocked  | Running  | Process₀ is blocked,  |
-|  5   | Blocked  | Running  | so Process₁ runs      |
-|  6   | Blocked  | Running  |                       |
-|  7   |  Ready   | Running  | I/O done              |
-|  8   |  Ready   | Running  | Process₁ now done     |
-|  9   | Running  |    –     |                       |
-|  10  | Running  |    –     | Process₀ now done     |
+|  4   | Blocked  | Running  | Process₀ is blocked,   |
+|  5   | Blocked  | Running  | so Process₁ runs       |
+|  6   | Blocked  | Running  |                        |
+|  7   |  Ready   | Running  | I/O done               |
+|  8   |  Ready   | Running  | Process₁ now done      |
+|  9   | Running  |    –     |                        |
+|  10  | Running  |    –     | Process₀ now done      |
 
-## Data Structures
-OS needs data structures to track state of each processes, so it knows when to wake up a process and ready it to run again. Lifecycle states of a process is demonstrated below. 
+## Data structures
 
-| State | Meaning |
-| :--- | :--- |
-| `UNUSED` | Empty slot in the OS process table |
-| `EMBRYO` | Process is being initialized (`fork()`) |
-| `SLEEPING` | Waiting for I/O or an event (`chan`) |
-| `RUNNABLE` | Ready to run, waiting in queue for the CPU |
-| `RUNNING` | Currently executing instructions on a CPU |
-| `ZOMBIE` | Exited, waiting for parent (`wait()`) to clean it up |
+OS needs data structures to track state of each processes, so it knows when to wake up a process and ready it to run again. Lifecycle states of a process is demonstrated below.
+
+| State      | Meaning                                              |
+| :--------- | :--------------------------------------------------- |
+| `UNUSED`   | Empty slot in the OS process table                   |
+| `EMBRYO`   | Process is being initialized (`fork()`)              |
+| `SLEEPING` | Waiting for I/O or an event (`chan`)                 |
+| `RUNNABLE` | Ready to run, waiting in queue for the CPU           |
+| `RUNNING`  | Currently executing instructions on a CPU            |
+| `ZOMBIE`   | Exited, waiting for parent (`wait()`) to clean it up |
 
 Example code in C++
+
 ```cpp
 // save CPU state needed to pause and resume a process
 struct context {
