@@ -1,0 +1,58 @@
+---
+layout: default
+title: Notes editor
+permalink: /notes/write/
+description: "Where Lam writes study notes. Drafts stay in this browser, and Publish puts a chapter on the site."
+noindex: true
+---
+
+<div class="desk notes-desk no-math" id="nd">
+  <noscript><p>The editor needs JavaScript.</p></noscript>
+  <p class="desk-loading" id="nd-loading">Loading…</p>
+
+  <div id="nd-main" hidden>
+    <div class="desk-bar desk-bar--sticky nd-bar">
+      <select id="nd-book" aria-label="Book"></select>
+      <select id="nd-chapter" aria-label="Chapter"></select>
+      <span class="desk-status" id="nd-status"></span>
+      <span class="desk-actions">
+        <a id="nd-read" href="#" target="_blank" rel="noopener" hidden>Read the chapter</a>
+        <a id="nd-view" href="#" hidden>View page</a>
+        <button type="button" class="btn nd-toggle" id="nd-toggle">Preview</button>
+        <button type="button" class="btn" id="nd-discard" hidden>Discard changes</button>
+        <button type="button" class="btn primary" id="nd-publish">Publish</button>
+      </span>
+    </div>
+    <p class="desk-banner" id="nd-banner" hidden></p>
+
+    <form class="nd-signin" id="nd-signin" hidden>
+      <p class="desk-sub">
+        Publishing commits the chapter to <a href="https://github.com/lamng3/lamng3.com">lamng3/lamng3.com</a>. Paste the GitHub token from the paper
+        desk, or make a
+        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a>
+        for this repository with <em>Contents</em> read and write. It stays in this browser.
+      </p>
+      <div class="desk-inline">
+        <input type="password" id="nd-token" placeholder="github_pat_…" autocomplete="off" spellcheck="false" aria-label="GitHub token" required />
+        <button type="submit" class="btn primary">Sign in and publish</button>
+      </div>
+      <p class="desk-error" id="nd-signin-error" hidden></p>
+    </form>
+
+    <div class="nd-panes" id="nd-panes">
+      <textarea id="nd-text" spellcheck="true" aria-label="Notes, in Markdown"></textarea>
+      <div class="nd-preview" id="nd-preview" aria-label="Preview" aria-live="off"></div>
+    </div>
+    <p class="desk-sub nd-help">
+      Markdown, with math as in LaTeX: <code>$x$</code> inline, and <code>$$</code> on lines of their own around a display. Every keystroke is saved
+      in this browser; Publish puts the chapter on the site.
+      <span id="nd-who"></span>
+    </p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="{{ '/assets/js/papernotes.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/notesmd.js' | relative_url }}"></script>
+<script defer src="{{ '/assets/js/notes.js' | relative_url }}"></script>

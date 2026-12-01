@@ -1,0 +1,22 @@
+{%- comment -%}
+  Counts for one book of study notes (include.book, a _notes/<slug>/index.md): nb_total chapters
+  in its list, nb_written that have a page, and nb_updated, the newest chapter's date (YYYY-MM-DD,
+  or '' if none). The variables stay set after the include.
+{%- endcomment -%}
+{%- assign nb_total = 0 -%}
+{%- assign nb_written = 0 -%}
+{%- assign nb_updated = '' -%}
+{%- for nb_part in include.book.parts -%}
+  {%- for nb_ch in nb_part.chapters -%}
+    {%- assign nb_total = nb_total | plus: 1 -%}
+    {%- assign nb_url = include.book.url | append: nb_ch.slug | append: '/' -%}
+    {%- assign nb_doc = site.notes | where: 'url', nb_url | first -%}
+    {%- if nb_doc -%}
+      {%- assign nb_written = nb_written | plus: 1 -%}
+      {%- assign nb_day = nb_doc.updated | date: '%Y-%m-%d' -%}
+      {%- if nb_day > nb_updated -%}
+        {%- assign nb_updated = nb_day -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endfor -%}

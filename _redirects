@@ -59,3 +59,6 @@ http://lamng3.netlify.app/*  https://lamng3.com/:splat  301!
 /blog/counting/*  /blog/combinatorics/:splat  301
 /blog/heaps/*  /blog/priority-queues/:splat  301
 /publications/ontocheck/  /publications/  302
+
+# The study notes were a LaTeX PDF before they became pages; send the old PDF to the notes.
+/assets/notes/parallel-algorithms.pdf  /notes/parallel-algorithms/  301

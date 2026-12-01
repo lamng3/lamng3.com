@@ -3,5 +3,6 @@ permalink: /robots.txt
 ---
 User-agent: *
 Disallow: /papers/desk/
+Disallow: /notes/write/
 
 Sitemap: {{ site.baseurl | prepend: site.url }}/sitemap.xml

@@ -2,21 +2,29 @@
 layout: default
 title: Notes
 permalink: /notes/
-description: "Study notes, written up in LaTeX as I learn: one PDF per course or subject, one chapter per lecture, with practice code alongside."
+description: "Study notes from the books and courses I am working through, one page per chapter, with math."
 ---
 
 <section class="library-intro">
   <h2>Study notes</h2>
-  <p>Notes from courses I am following, written up in LaTeX so that I can come back to them. Each one grows a chapter at a time as I go.</p>
+  <p>Notes from the books and courses I am working through, one page per chapter, written as I read.</p>
 </section>
 
-<ul class="entries">
-  {% for note in site.data.notes %}
-    {%- assign pdf = '/assets/notes/' | append: note.slug | append: '.pdf' | relative_url -%}
-    <li>
-      <a class="ptitle" href="{{ '/notes/' | append: note.slug | append: '/' | relative_url }}">{{ note.title }}</a>
-      · <a href="{{ pdf }}">PDF</a>
-      {%- if note.practice_url %} · <a href="{{ note.practice_url }}">Practice code</a>{% endif %}
+{%- assign books = site.notes | where: 'layout', 'notebook' | sort: 'started' | reverse %}
+
+<ul class="library-grid notes-grid">
+  {% for book in books %}
+    {% include notebook-stats.liquid book=book %}
+    <li class="tpl-card">
+      <a href="{{ book.url | relative_url }}">
+        <span class="tpl-cat">
+          {{- nb_written }} of {{ nb_total }} {{ book.unit | default: 'chapter' }}s
+          {%- if nb_updated != '' %} · <time datetime="{{ nb_updated }}">{{ nb_updated | date: '%b %-d, %Y' }}</time>{% endif -%}
+        </span>
+        <span class="tpl-title">{{ book.title }}</span>
+        <span class="tpl-by">{{ book.by }}</span>
+        <span class="tpl-view">Read</span>
+      </a>
     </li>
   {% endfor %}
 </ul>

@@ -1,0 +1,73 @@
+---
+layout: default
+---
+{%- comment -%}
+  A book or course of study notes: _notes/<slug>/index.md. Its front matter lists the chapters
+  in parts; a chapter with a page (_notes/<slug>/<chapter>.md) is a link, the rest are listed in
+  grey. In a browser signed in at the notes editor, each chapter also gets a link to write it.
+{%- endcomment -%}
+{%- include notebook-stats.liquid book=page -%}
+{%- assign book_slug = page.url | remove: '/notes/' | remove: '/' -%}
+<article class="post notebook">
+  <header>
+    <p class="paper-kicker">
+      <a href="{{ '/notes/' | relative_url }}">Notes</a>
+      {%- if nb_updated != '' %} · Updated {{ nb_updated | date: '%B %-d, %Y' }}{% endif %}
+    </p>
+    <h1>{{ page.title }}</h1>
+    <p class="authors">
+      {{ page.by }}
+      {%- if page.source %}
+        · <a href="{{ page.source }}">{{ page.source_label | default: 'Source' }}</a>
+      {%- endif %}
+      {%- if page.practice %}
+        · <a href="{{ page.practice }}">Practice code</a>
+      {%- endif %}
+    </p>
+    <p class="notebook-progress">
+      {{ nb_written }} of {{ nb_total }}
+      {{ page.unit | default: 'chapter' }}s have notes
+    </p>
+  </header>
+
+  {{ content }}
+
+  {% for part in page.parts %}
+    {% if part.title %}
+      <h2 class="part-title">{{ part.title }}</h2>
+    {% endif %}
+    <ol class="chapters">
+      {% for ch in part.chapters %}
+        {%- assign ch_url = page.url | append: ch.slug | append: '/' -%}
+        {%- assign ch_doc = site.notes | where: 'url', ch_url | first -%}
+        <li
+          {% unless ch_doc %}
+            class="is-empty"
+          {% endunless %}
+        >
+          <span class="ch-n">{{ ch.n }}</span>
+          {% if ch_doc -%}
+            <a class="ch-title" href="{{ ch_url | relative_url }}">{{ ch.title }}</a>
+          {%- else -%}
+            <span class="ch-title">{{ ch.title }}</span>
+          {%- endif %}
+          <span class="ch-meta">
+            {%- if ch.date %}{{ ch.date | date: '%b %-d' }}{% endif -%}
+            <a class="ch-write" href="{{ '/notes/write/' | relative_url }}#{{ book_slug }}/{{ ch.slug }}" data-notes-edit hidden>
+              {%- if ch_doc %}edit{% else %}write{% endif -%}
+            </a>
+          </span>
+        </li>
+      {% endfor %}
+    </ol>
+  {% endfor %}
+</article>
+<script>
+  try {
+    if (localStorage.getItem('papernotes.token')) {
+      document.querySelectorAll('[data-notes-edit]').forEach(function (a) {
+        a.hidden = false;
+      });
+    }
+  } catch (e) {}
+</script>

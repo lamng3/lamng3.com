@@ -1,0 +1,87 @@
+---
+layout: default
+---
+{%- comment -%}
+  One chapter of a book of study notes: _notes/<book>/<chapter>.md, at /notes/<book>/<chapter>/.
+  Its number and title come from the book's chapter list (_notes/<book>/index.md); the arrows at
+  the bottom go to the nearest chapters that have notes.
+{%- endcomment -%}
+{%- assign segs = page.url | split: '/' -%}
+{%- assign book_slug = segs[2] -%}
+{%- assign ch_slug = segs[3] -%}
+{%- assign book_url = '/notes/' | append: book_slug | append: '/' -%}
+{%- assign book = site.notes | where: 'url', book_url | first -%}
+{%- assign entry = null -%}
+{%- assign prev_ch = null -%}
+{%- assign next_ch = null -%}
+{%- for part in book.parts -%}
+  {%- for ch in part.chapters -%}
+    {%- if ch.slug == ch_slug -%}
+      {%- assign entry = ch -%}
+    {%- else -%}
+      {%- assign u = book_url | append: ch.slug | append: '/' -%}
+      {%- assign d = site.notes | where: 'url', u | first -%}
+      {%- if d -%}
+        {%- if entry -%}
+          {%- unless next_ch -%}{%- assign next_ch = ch -%}{%- endunless -%}
+        {%- else -%}
+          {%- assign prev_ch = ch -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endfor -%}
+<article class="post note-chapter">
+  <header>
+    <p class="paper-kicker">
+      <a href="{{ '/notes/' | relative_url }}">Notes</a> ·
+      <a href="{{ book_url | relative_url }}">{{ book.title }}</a>
+    </p>
+    <h1>
+      {%- if entry.n -%}
+        <span class="ch-num">{{ entry.n }}.</span>
+      {% endif -%}
+      {{- entry.title | default: page.title -}}
+    </h1>
+    <p class="affiliation">
+      {%- if page.updated %}Updated {{ page.updated | date: '%B %-d, %Y' }}{% endif -%}
+      {%- if entry.date %} · Lecture of {{ entry.date | date: '%B %-d' }}{% endif -%}
+      {%- if entry.link %}
+        · <a href="{{ entry.link }}">Read the chapter</a>
+      {%- endif -%}
+      <span data-notes-edit hidden> · <a href="{{ '/notes/write/' | relative_url }}#{{ book_slug }}/{{ ch_slug }}">Edit</a></span>
+    </p>
+  </header>
+  {% if page.toc %}
+    <nav class="post-toc post-toc--{{ page.toc.sidebar | default: 'right' }}" aria-label="Contents" hidden>
+      <p class="toc-title">Contents</p>
+      <ol></ol>
+    </nav>
+  {% endif %}
+  {{ content }}
+  {% if prev_ch or next_ch %}
+    <nav class="chapter-nav" aria-label="Chapters">
+      {% if prev_ch -%}
+        <a class="chapter-prev" href="{{ book_url | append: prev_ch.slug | append: '/' | relative_url }}">
+          ← {% if prev_ch.n %}{{ prev_ch.n }}. {% endif -%}
+          {{- prev_ch.title }}
+        </a>
+      {%- endif %}
+      {% if next_ch -%}
+        <a class="chapter-next" href="{{ book_url | append: next_ch.slug | append: '/' | relative_url }}">
+          {% if next_ch.n %}{{ next_ch.n }}. {% endif -%}
+          {{- next_ch.title }} →
+        </a>
+      {%- endif %}
+    </nav>
+  {% endif %}
+</article>
+<script>
+  try {
+    if (localStorage.getItem('papernotes.token')) {
+      document.querySelectorAll('[data-notes-edit]').forEach(function (a) {
+        a.hidden = false;
+      });
+    }
+  } catch (e) {}
+</script>

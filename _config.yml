@@ -38,13 +38,17 @@ exclude:
   - LICENSE
   - scripts
   - netlify.toml
-  - notes-src
 
 # Paper notes: one file per paper in _papers/, written at /papers/desk/ (see CLAUDE.md).
+# Study notes: one folder per book or course in _notes/, written at /notes/write/. Each folder has
+# an index.md (the book, its chapter list, and its own permalink) and one file per chapter.
 collections:
   papers:
     output: true
     permalink: /papers/:name/
+  notes:
+    output: true
+    permalink: /notes/:path/
 
 defaults:
   - scope:
@@ -52,3 +56,13 @@ defaults:
       type: papers
     values:
       layout: paper-note
+  # Notes are written in the browser, so their text is never run through Liquid: {{ in LaTeX
+  # stays math. _plugins/notes_math.rb turns $x$ into the $$x$$ that kramdown reads.
+  - scope:
+      path: ""
+      type: notes
+    values:
+      layout: note
+      render_with_liquid: false
+      toc:
+        sidebar: right

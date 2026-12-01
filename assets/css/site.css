@@ -2775,3 +2775,185 @@ a.bookmarklet {
   cursor: grab;
   white-space: nowrap;
 }
+
+/* ---------- study notes: /notes/, a book, a chapter, and the editor at /notes/write/ ---------- */
+
+.tpl-by {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.notebook h1,
+.note-chapter h1 {
+  margin-bottom: 0.4rem;
+}
+
+.notebook .authors {
+  margin: 0;
+}
+
+.notebook-progress {
+  margin: 0.2rem 0 1.5rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.notebook .part-title {
+  margin: 2.25rem 0 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chapters li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.18rem 0;
+}
+
+.chapters .ch-n {
+  flex: none;
+  width: 1.75rem;
+  text-align: right;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.chapters .ch-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.chapters .is-empty .ch-title {
+  color: var(--muted);
+}
+
+.chapters .ch-meta {
+  flex: none;
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--faint);
+}
+
+.chapters .ch-write {
+  color: var(--muted);
+}
+
+.note-chapter .ch-num {
+  color: var(--faint);
+  font-weight: inherit;
+}
+
+.note-chapter figure {
+  margin: 1.5rem 0;
+}
+
+.note-chapter figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.note-chapter .katex-display,
+.nd-preview .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.chapter-nav {
+  display: flex;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.92rem;
+}
+
+.chapter-nav .chapter-next {
+  margin-left: auto;
+  text-align: right;
+}
+
+/* the editor: Markdown on the left, the preview on the right */
+.notes-desk {
+  width: min(1280px, 100vw - 3rem);
+}
+
+.nd-bar select {
+  max-width: 22rem;
+}
+
+.nd-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.notes-desk #nd-text,
+.nd-preview {
+  height: calc(100vh - 13rem);
+  min-height: 22rem;
+}
+
+.notes-desk #nd-text {
+  resize: none;
+  padding: 0.9rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  tab-size: 4;
+}
+
+.nd-preview {
+  overflow-y: auto;
+  padding: 0 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.nd-preview .nd-title {
+  margin: 1rem 0 1.25rem;
+  font-size: 1.5rem;
+}
+
+.nd-help {
+  margin: 0.5rem 0 0;
+}
+
+.nd-signin {
+  margin-top: 0.75rem;
+}
+
+.nd-toggle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .nd-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nd-preview {
+    display: none;
+  }
+  .nd-panes.show-preview #nd-text {
+    display: none;
+  }
+  .nd-panes.show-preview .nd-preview {
+    display: block;
+  }
+  .nd-toggle {
+    display: inline-block;
+  }
+}

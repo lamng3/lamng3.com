@@ -12,4 +12,8 @@ _pages/library/
 _papers/
 # JSON made by Liquid; its front matter is not JSON.
 _pages/papers-graph.json
+_pages/notes-index.json
 _data/reading.yml
+
+# Study notes are written in the browser at /notes/write/ and committed as typed.
+_notes/

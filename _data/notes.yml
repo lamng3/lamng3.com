@@ -1,9 +1,0 @@
-# Study notes on /notes/: one LaTeX document per course or subject, written up from Lam's own notes.
-# Source: notes-src/<slug>/main.tex. scripts/build-notes.sh writes assets/notes/<slug>.pdf; commit it.
-# Each note also needs a page, _pages/notes/<slug>.md, with layout study-note and note: <slug>.
-- slug: parallel-algorithms
-  title: Scalable Parallel Algorithms and Data Structures
-  course: CMSC 858N, University of Maryland, Fall 2026
-  course_url: https://www.cs.umd.edu/~laxman/paralg-f26.html
-  practice_url: https://github.com/lamng3/competitive-programming-notebook/tree/main/notebook/parallel
-  updated: 2026-11-23
