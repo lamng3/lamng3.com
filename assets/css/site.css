@@ -2881,7 +2881,7 @@ a.bookmarklet {
   color: var(--muted);
 }
 
-.note-chapter .katex-display,
+article.post .katex-display,
 .nd-preview .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
