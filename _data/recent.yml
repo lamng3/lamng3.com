@@ -1,5 +1,9 @@
 # Newest first. Keep this to the notes you still want on the algorithms index.
 # Drop a line when it is no longer current.
+- date: "2026-12-08"
+  title: Divide and Conquer Optimization
+  topic: Dynamic Programming
+  url: /blog/dynamic-programming/#divide-and-conquer-dp
 - date: "2026-11-29"
   title: Two Fenwick Trees for Weighted Sums
   topic: Range Queries

@@ -1,15 +1,15 @@
 ---
 layout: post
 title: "Dynamic Programming"
-description: "Most of dynamic programming is choosing what to remember. Each technique here is a different answer to that question: digits and a remainder, a split point, a set of reachable values, a running best, a node processed only after everything it depends on, or a subset written as an integer."
+description: "Most of dynamic programming is choosing what to remember. Each technique here is a different answer to that question: digits and a remainder, a split point, a set of reachable values, a running best, a node processed only after everything it depends on, or a subset written as an integer. The last section is about speed rather than state: when the best split point only moves right, divide and conquer finds it without trying them all."
 permalink: /blog/dynamic-programming/
-last_updated: 2026-11-03
+last_updated: 2026-12-08
 author: Lam Nguyen
 toc:
   sidebar: right
 ---
 
-Most of dynamic programming is choosing what to remember. Each technique here is a different answer to that question: digits and a remainder, a split point, a set of reachable values, a running best, a node processed only after everything it depends on, or a subset written as an integer.
+Most of dynamic programming is choosing what to remember. Each technique here is a different answer to that question: digits and a remainder, a split point, a set of reachable values, a running best, a node processed only after everything it depends on, or a subset written as an integer. The last section is about speed rather than state: when the best split point only moves right, divide and conquer finds it without trying them all.
 
 <details markdown="1">
 <summary>C++ template used by the C++ implementations on this page</summary>
@@ -1018,6 +1018,166 @@ Three things point to this technique:
 
 The real step on this problem came before any of that: proving that the transfer count is $$m - c$$. Without it, there is no obvious set to put in the mask.
 
+## Divide and Conquer Optimization {#divide-and-conquer-dp}
+
+Some DPs cut an array into $$k$$ contiguous blocks. $$dp[j][i]$$ is the best way to cover the first $$i + 1$$ elements with $$j$$ blocks, and the DP has to try every place where the last block could start. Trying them all costs $$O(kn^2)$$. Often the best start never moves left as $$i$$ grows, and then divide and conquer finds every best start in $$O(n \log n)$$ per layer. The usual way to prove that it never moves left is the quadrangle inequality.
+
+### The problem
+
+[LeetCode 1478 — Allocate Mailboxes](https://leetcode.com/problems/allocate-mailboxes/): houses sit at distinct positions on a street. Place $$k$$ mailboxes anywhere on it to minimize the total distance from each house to its nearest mailbox. There are at most $$100$$ houses, at positions up to $$10^4$$, and $$1 \le k \le n$$. In the first example, houses at $$1, 4, 8, 10, 20$$ with $$k = 3$$ cost $$5$$, with mailboxes at $$3$$, $$9$$, and $$20$$.
+
+### One mailbox goes at the median
+
+Start with a single mailbox and a group of sorted houses. Slide the mailbox a little to the right: every house on its left gets farther away, and every house on its right gets closer. So the total falls while more houses are on the right, and rises once more are on the left. It is smallest where the two sides balance, at the median. With an even number of houses, anywhere between the two middle ones ties, so take the lower one.
+
+For the sorted houses $$h_l, \dots, h_r$$, let $$m = \lfloor (l + r)/2 \rfloor$$. The houses left of the median pay $$h_m - h_i$$, and those right of it pay $$h_i - h_m$$. With prefix sums $$P$$, that is
+
+$$
+\text{cost}(l, r) = h_m (m - l + 1) - (P_{m+1} - P_l) + (P_{r+1} - P_{m+1}) - h_m (r - m),
+$$
+
+which is $$O(1)$$ per group.
+
+### Groups, not mailboxes
+
+Each house walks to its nearest mailbox, and the houses nearest to one mailbox form a contiguous run of the sorted array. So placing $$k$$ mailboxes is the same as cutting the sorted houses into at most $$k$$ runs, each paying its own cost. Let $$dp[j][i]$$ be the least total for the first $$i + 1$$ houses with $$j$$ mailboxes. The last run starts at some $$p \le i$$:
+
+$$
+dp[j][i] = \min_{0 \le p \le i} \Big( dp[j-1][p-1] + \text{cost}(p, i) \Big), \qquad dp[j-1][-1] = 0.
+$$
+
+Allowing $$p = 0$$ in every layer lets a layer use fewer runs than it has mailboxes. That is fine, because an extra mailbox never hurts. The first layer is $$dp[1][i] = \text{cost}(0, i)$$, and the answer is $$dp[k][n-1]$$.
+
+The first instinct is to evaluate this as written: $$k$$ layers, $$n$$ values of $$i$$, and up to $$n$$ starts for each, so $$O(kn^2)$$. With $$n = 100$$ that is half a million candidates, and it passes. It stops passing once $$n$$ is in the thousands. With $$n = 4000$$ and $$k = 800$$, the same loops try about $$6.4 \times 10^9$$ starts.
+
+### The best start only moves right
+
+Let $$\text{opt}(j, i)$$ be the smallest $$p$$ that achieves the minimum. The question that unblocks the problem is this: **when one more house joins at the right end, can the last run want to start earlier?** It can't:
+
+$$
+\text{opt}(j, i) \le \text{opt}(j, i + 1).
+$$
+
+The tool that proves it is the **quadrangle inequality**. For all $$a \le b \le c \le d$$,
+
+$$
+\text{cost}(a, c) + \text{cost}(b, d) \le \text{cost}(a, d) + \text{cost}(b, c).
+$$
+
+Rearranged, it says $$\text{cost}(a, d) - \text{cost}(b, d) \ge \text{cost}(a, c) - \text{cost}(b, c)$$: once the right end has grown from $$c$$ to $$d$$, stretching the left end from $$b$$ out to $$a$$ costs at least as much as before. A longer last run makes starting it early relatively worse, and that pushes the best start to the right.
+
+Here is the proof. Write $$A(i, p) = dp[j-1][p-1] + \text{cost}(p, i)$$ for the candidate that starts the last run at $$p$$. Suppose $$p = \text{opt}(j, i)$$, but the smallest minimizer for $$i + 1$$ is some $$q < p$$. Because $$p$$ is the smallest minimizer for $$i$$ and $$q$$ comes before it, $$q$$ is strictly worse at $$i$$: $$A(i, q) > A(i, p)$$. Now take the quadrangle inequality with $$q \le p \le i \le i + 1$$ and add $$dp[j-1][q-1] + dp[j-1][p-1]$$ to both sides. Each $$dp$$ term lands once on each side, so
+
+$$
+A(i, q) + A(i + 1, p) \le A(i, p) + A(i + 1, q).
+$$
+
+Subtracting the strict inequality leaves $$A(i + 1, p) < A(i + 1, q)$$. Then $$p$$ beats $$q$$ at $$i + 1$$, so $$q$$ was not a minimizer after all. The smallest minimizer never moves left. The tie-breaking matters here: the argument is about the smallest minimizer, so the code has to pick the smallest $$p$$ among ties.
+
+### This cost satisfies it
+
+Add one house $$h_{c+1}$$ to the right end of the run $$[a, c]$$. The total goes up by exactly the new house's distance to the median of the longer run:
+
+$$
+\text{cost}(a, c + 1) - \text{cost}(a, c) = h_{c+1} - h_{\lfloor (a + c + 1)/2 \rfloor}.
+$$
+
+There are two cases. If $$[a, c]$$ has an odd number of houses, its median is still the median of $$[a, c + 1]$$, and only the new house pays anything extra. If it has an even number, any point between its two middle houses was already optimal, so move the mailbox to the upper one, which is the median of $$[a, c + 1]$$. Again only the new house pays extra.
+
+Now compare $$[a, c]$$ with the shorter run $$[a + 1, c]$$, which has one fewer house on the left. Dropping the leftmost house can only move the median to the right, since $$\lfloor (a + c + 2)/2 \rfloor \ge \lfloor (a + c + 1)/2 \rfloor$$. So adding the same house costs the shorter run no more:
+
+$$
+\begin{aligned}
+\text{cost}(a + 1, c + 1) - \text{cost}(a + 1, c) &= h_{c+1} - h_{\lfloor (a + c + 2)/2 \rfloor} \\
+&\le h_{c+1} - h_{\lfloor (a + c + 1)/2 \rfloor} \\
+&= \text{cost}(a, c + 1) - \text{cost}(a, c).
+\end{aligned}
+$$
+
+That is the quadrangle inequality with $$b = a + 1$$ and $$d = c + 1$$. Adding up these one-step inequalities over every step from $$a$$ to $$b$$ and from $$c$$ to $$d$$ gives it for all $$a \le b \le c \le d$$. Check it on houses $$1, 4, 8, 10$$: $$\text{cost}(0, 2) = 7$$, $$\text{cost}(1, 3) = 6$$, $$\text{cost}(0, 3) = 13$$, and $$\text{cost}(1, 2) = 4$$, and indeed $$7 + 6 \le 13 + 4$$.
+
+### Divide and conquer over $$i$$
+
+Within one layer, the best starts form a sequence that never decreases: $$\text{opt}(0) \le \text{opt}(1) \le \dots \le \text{opt}(n-1)$$. So find the middle one first. For $$mid = \lfloor (l + r)/2 \rfloor$$, scan every allowed $$p$$ in $$[optl, \min(mid, optr)]$$ and record the best one, $$opt$$. Every $$i$$ left of $$mid$$ has its best start in $$[optl, opt]$$, and every $$i$$ right of $$mid$$ has it in $$[opt, optr]$$. Recurse on both halves with those windows.
+
+At each level of the recursion, the windows of the pieces overlap only at their ends, so one level scans $$O(n)$$ candidates in total. There are $$O(\log n)$$ levels, so a layer costs $$O(n \log n)$$, and all $$k$$ layers cost $$O(kn \log n)$$. With $$n = 4000$$ and $$k = 800$$, the recursion tries $$2.8 \times 10^7$$ starts instead of the plain DP's $$6.4 \times 10^9$$. That is about $$9$$ per house per layer, under $$\log_2 4000 \approx 12$$.
+
+<details markdown="1">
+<summary>C++ implementation</summary>
+
+```cpp
+int n, k;
+vi houses;
+
+vi dp, ndp;
+vi pref;
+
+ll cost(int l, int r) {
+    int m = (l + r) >> 1;
+    int median = houses[m];
+    int left = median * (m - l + 1) - (pref[m + 1] - pref[l]);
+    int right = (pref[r + 1] - pref[m + 1]) - median * (r - m);
+    return left + right;
+}
+
+void compute(int l, int r, int optl, int optr) {
+    if (l > r) return;
+
+    int mid = (l + r) >> 1;
+    pii best = {INF, -1};
+
+    FOR(p, optl, min(mid, optr)) {
+        best = min(best, {(p ? dp[p-1] : 0) + cost(p, mid), p});
+    }
+
+    ndp[mid] = best.fi;
+    int opt = best.se;
+
+    // quadrangle inequality applies here
+    compute(l, mid-1, optl, opt);
+    compute(mid+1, r, opt, optr);
+}
+
+class Solution {
+public:
+    int minDistance(vi& _houses, int _k) {
+        houses = _houses;
+        n = sz(houses);
+        k = _k;
+        sort(all(houses));
+
+        pref.assign(n+1, 0);
+        REP(i, n) pref[i+1] = pref[i] + houses[i];
+
+        dp.assign(n, 0);
+        ndp.assign(n, 0);
+
+        REP(i, n) dp[i] = cost(0, i); // dp = put 1 mailbox at median
+
+        FOR(j, 2, k) {
+            compute(0, n-1, 0, n-1);
+            swap(dp, ndp);
+        }
+
+        return dp[n-1];
+    }
+};
+```
+
+</details>
+
+`min` on pairs breaks ties by the smaller $$p$$, which is the tie-break the proof needs. `int` is enough here, since a run costs at most $$100 \times 10^4 = 10^6$$. With larger inputs, make the costs and the $$dp$$ arrays 64-bit.
+
+### The same inequality elsewhere, and SMAWK
+
+[CP-Algorithms](https://cp-algorithms.com/dynamic_programming/divide-and-conquer-dp.html) states the method for any recurrence $$dp(i, j) = \min_{k \le j} \big( dp(i-1, k-1) + C(k, j) \big)$$ with a cost $$C$$ that takes $$O(1)$$ to evaluate. The work is always in proving that opt never decreases, and the quadrangle inequality is the most common proof. The same inequality is behind [Knuth's optimization](https://cp-algorithms.com/dynamic_programming/knuth-optimization.html), which brings interval DPs down from $$O(n^3)$$ to $$O(n^2)$$.
+
+Interested readers can also look up the **SMAWK algorithm** (Aggarwal, Klawe, Moran, Shor, and Wilber, 1987). One layer of this DP is a matrix with a row for each $$i$$ and a column for each $$p$$, and the quadrangle inequality makes that matrix totally monotone. SMAWK finds every row's minimum in such a matrix in linear time. A layer can then drop from $$O(n \log n)$$ to $$O(n)$$, with some care for the entries where $$p > i$$.
+
+### The takeaway
+
+When a DP chooses where the last block starts, and the block cost satisfies the quadrangle inequality, the best start only moves right. Don't search for it, bracket it: solve the middle row, and give each half the part of the window on its side.
+
 ## From the Notebook {#notebook}
 
 Implementations from my [competitive programming notebook](https://github.com/lamng3/competitive-programming-notebook), tagged with their [USACO Guide](https://usaco.guide/) level where they have one.
@@ -1072,6 +1232,13 @@ Implementations from my [competitive programming notebook](https://github.com/la
 - [CSES — Elevator Rides](https://cses.fi/problemset/task/1653) (the $$n \cdot 2^n$$ one-item-at-a-time form)
 - [CSES — Hamiltonian Flights](https://cses.fi/problemset/task/1690) (Held-Karp: a set plus a last vertex)
 
+**Divide and Conquer Optimization**
+
+- [LeetCode 1478 — Allocate Mailboxes](https://leetcode.com/problems/allocate-mailboxes/) (the problem above)
+- [Codeforces 321E — Ciel and Gondolas](https://codeforces.com/contest/321/problem/E) (the classic; CP-Algorithms warns that input speed matters)
+- [Codeforces 868F — Yet Another Minimization Problem](https://codeforces.com/contest/868/problem/F) (the cost of a block is not 43682O(1)43682 here)
+- [USACO Platinum — Circular Barn](https://usaco.org/index.php?page=viewproblem2&cpid=626) (the USACO Guide's worked example)
+
 ## Further reading {#further-reading}
 
 **Reachability DP**
@@ -1092,3 +1259,10 @@ Implementations from my [competitive programming notebook](https://github.com/la
 - [USACO Guide — Bitmask DP](https://usaco.guide/gold/dp-bitmasks).
 - [CP-Algorithms — Submask Enumeration](https://cp-algorithms.com/algebra/all-submasks.html), including the $$3^n$$ count.
 - [Competitive Programmer's Handbook](https://cses.fi/book/book.pdf), ch. 10, for bit manipulation and going from permutations to subsets.
+
+**Divide and Conquer Optimization**
+
+- [CP-Algorithms — Divide and Conquer DP](https://cp-algorithms.com/dynamic_programming/divide-and-conquer-dp.html): the general recurrence, the condition that opt never decreases, and a long list of practice problems.
+- [USACO Guide — Divide & Conquer - DP](https://usaco.guide/plat/DC-DP): the same condition, the 43682O(n)43682-per-level analysis, and Circular Barn worked out.
+- [CP-Algorithms — Knuth's Optimization](https://cp-algorithms.com/dynamic_programming/knuth-optimization.html): the quadrangle inequality in its other well-known use.
+- [Wikipedia — SMAWK algorithm](https://en.wikipedia.org/wiki/SMAWK_algorithm), and the original paper: Aggarwal, Klawe, Moran, Shor, and Wilber, "Geometric applications of a matrix-searching algorithm", _Algorithmica_ 2 (1987).

@@ -3,7 +3,7 @@ layout: post
 title: "Selected LeetCode Problems"
 description: "A running, hand-picked list of LeetCode problems I found interesting, each tagged with the topic or technique it exercises. A companion index to the technique write-ups on this site."
 permalink: /blog/selected-leetcode-problems/
-last_updated: 2026-11-29
+last_updated: 2026-12-08
 author: Lam Nguyen
 toc:
   sidebar: right
@@ -51,3 +51,4 @@ A running list of LeetCode problems worth remembering, each labeled with the top
 | [3553 — Minimum Weighted Subgraph With the Required Paths II](https://leetcode.com/problems/minimum-weighted-subgraph-with-the-required-paths-ii/)                   | [LCA in O(1)](/blog/graphs-and-trees/#lca-3553), [Steiner Tree](/blog/graph-theory/#steiner-tree)                     |
 | [359 — Logger Rate Limiter](https://leetcode.com/problems/logger-rate-limiter/)                                                                                      | [Lambdas as Callbacks, Hash Map](/blog/performance/#lambda-callbacks)                                                 |
 | [4128 — Weighted Range Sum Queries](https://leetcode.com/problems/weighted-range-sum-queries/)                                                                       | [Two Fenwick Trees, Weighted Sums](/blog/range-queries/#two-fenwick-trees)                                            |
+| [1478 — Allocate Mailboxes](https://leetcode.com/problems/allocate-mailboxes/)                                                                                       | [Divide and Conquer DP, Quadrangle Inequality](/blog/dynamic-programming/#divide-and-conquer-dp)                      |

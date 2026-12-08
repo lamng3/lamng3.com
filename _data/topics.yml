@@ -25,6 +25,8 @@
       title: DP on a DAG
     - id: bitmask-dp
       title: Bitmask DP
+    - id: divide-and-conquer-dp
+      title: Divide and Conquer Optimization
 - slug: range-queries
   title: Range Queries
   sections:
