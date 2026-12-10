@@ -156,6 +156,6 @@
   category: Systems
   lead: Databases, parallel algorithms, operating systems, and vector search in C++ and Python, to implement and play with.
   body:
-    - "Storage structures (Bloom and cuckoo filters, a count-min sketch, a skip list, adaptive radix trees, and cache eviction policies), parallel algorithms written with ParlayLib and timed against sequential versions, and faiss set up for building vector indexes such as HNSW. Contest algorithms stay in the [library](/library/)."
+    - "Storage structures (Bloom and cuckoo filters, a count-min sketch, a skip list, adaptive radix trees, and cache eviction policies), parallel algorithms written with ParlayLib and timed against sequential versions, and faiss set up for building vector indexes such as HNSW."
   links:
     - { label: Code, url: "https://github.com/lamng3/systems-notebook" }
