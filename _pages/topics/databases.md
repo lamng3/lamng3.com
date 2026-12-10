@@ -621,7 +621,7 @@ $$
 
 More hashes set more bits per key (bad) but demand more coincidences per lookup (good). The two balance at $$k = \tfrac{m}{n} \ln 2$$, where about half the bits are set. At that point roughly $$9.6$$ bits per key buys a $$1\%$$ false-positive rate, whatever the keys are.
 
-My notebook's [`bloomfilter.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/data_structures/bloomfilter.h) uses two fixed hashes, a base-31 polynomial hash and DJB2. Getting to $$k$$ hashes does not need $$k$$ independent functions: [`hash.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/data_structures/utils/hash.h) builds them from two, as $$g_i(x) = h_1(x) + i \cdot h_2(x)$$ (Kirsch and Mitzenmacher), without raising the asymptotic false-positive rate.
+My notebook's [`bloomfilter.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/data_structures/bloomfilter.h) uses two fixed hashes, a base-31 polynomial hash and DJB2. Getting to $$k$$ hashes does not need $$k$$ independent functions: [`hash.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/data_structures/utils/hash.h) builds them from two, as $$g_i(x) = h_1(x) + i \cdot h_2(x)$$ (Kirsch and Mitzenmacher), without raising the asymptotic false-positive rate.
 
 ### What a Bloom filter cannot do: delete
 
@@ -639,7 +639,7 @@ $$
 i_2 = i_1 \oplus \text{hash}(f).
 $$
 
-XOR is its own inverse, so from either bucket, the other is $$i \oplus \text{hash}(f)$$. Both directions use only $$f$$. This is why [`cuckoofilter.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/data_structures/cuckoofilter.h) rounds the table size $$N$$ up to a power of two: reducing $$\bmod N$$ keeps the low bits, and XOR commutes with keeping low bits, so $$\big((i_1 \oplus h) \bmod N\big) \oplus (h \bmod N) = i_1$$ still holds after the reduction.
+XOR is its own inverse, so from either bucket, the other is $$i \oplus \text{hash}(f)$$. Both directions use only $$f$$. This is why [`cuckoofilter.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/data_structures/cuckoofilter.h) rounds the table size $$N$$ up to a power of two: reducing $$\bmod N$$ keeps the low bits, and XOR commutes with keeping low bits, so $$\big((i_1 \oplus h) \bmod N\big) \oplus (h \bmod N) = i_1$$ still holds after the reduction.
 
 ```cpp
 size_t i1 = hash(x) % N;
@@ -656,7 +656,7 @@ The same idea, hashing into a small table and accepting one-sided error, also es
 
 Why the minimum? Every counter a key touches holds its true count plus whatever collided into it, and collisions only ever add. So every row overestimates, and the least overestimated row is the best guess. With $$w = \lceil e / \varepsilon \rceil$$ and $$d = \lceil \ln(1/\delta) \rceil$$, the estimate exceeds the true count by more than $$\varepsilon N$$ (out of $$N$$ total insertions) with probability at most $$\delta$$.
 
-[`countminsketch.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/data_structures/countminsketch.h) seeds each row's hash separately with SplitMix64. Two sketches built with the **same seeds** can be merged by adding their counter tables cell by cell, which is how sketches from different machines combine into one. With different seeds the cells mean different things, so `merge` refuses them.
+[`countminsketch.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/data_structures/countminsketch.h) seeds each row's hash separately with SplitMix64. Two sketches built with the **same seeds** can be merged by adding their counter tables cell by cell, which is how sketches from different machines combine into one. With different seeds the cells mean different things, so `merge` refuses them.
 
 ## Skip List {#skip-list}
 
@@ -683,7 +683,7 @@ for (int i = curr_mx_lvl; i >= 0; i--) {
 
 Then the new node is spliced in after `left[i]` on every level it reached. My first instinct was to splice using only the final `curr`, and that is wrong above level $$0$$: the left neighbor at a high level is usually a different node, further back. A node is one object referenced from many levels, not one copy per level, so every level needs its own left pointer. If the coin flips the new node above the current top level, its left neighbor up there is the head.
 
-Delete uses the same `left` array, unlinking the target level by level and stopping at the first level where it does not appear. [`skiplist.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/data_structures/skiplist.h) caps the height at $$16$$ levels, enough for about $$2^{16}$$ keys at full speed.
+Delete uses the same `left` array, unlinking the target level by level and stopping at the first level where it does not appear. [`skiplist.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/data_structures/skiplist.h) caps the height at $$16$$ levels, enough for about $$2^{16}$$ keys at full speed.
 
 ### Where it shows up
 
@@ -758,7 +758,7 @@ class QuadTree:
 
 One Python detail: the default argument is resolved with `if node is None`, not `node = node or self.root`. The `or` form works only as long as every `Node` is truthy. Give `Node` a `__len__` one day, and a leaf with no children becomes falsy, so the recursion silently restarts from the root.
 
-My implementation is [`QuadTree.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/python/databases/data_structures/QuadTree.py), and [`test_quadtree.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/python/databases/data_structures/tests/test_quadtree.py) checks it against a brute-force sum on random grids up to $$9 \times 9$$, including single rows, single columns, and sizes that are not powers of two.
+My implementation is [`QuadTree.py`](https://github.com/lamng3/systems-notebook/blob/main/python/databases/data_structures/QuadTree.py), and [`test_quadtree.py`](https://github.com/lamng3/systems-notebook/blob/main/python/databases/data_structures/tests/test_quadtree.py) checks it against a brute-force sum on random grids up to $$9 \times 9$$, including single rows, single columns, and sizes that are not powers of two.
 
 ### The catch: queries are not logarithmic
 
@@ -862,25 +862,25 @@ The full solution is [`427.py`](https://github.com/lamng3/competitive-programmin
 
 ## Cache Eviction {#cache-eviction}
 
-A cache is full the moment it is useful, so the real design question is not what to store, but **who leaves** when something new arrives. Every policy is a guess about the future from the past. My notebook puts them behind one interface, [`eviction_cache.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/eviction/eviction_cache.h): `get` counts as an access, and `put` returns the page it evicted, if any, so policies can be compared on the same trace.
+A cache is full the moment it is useful, so the real design question is not what to store, but **who leaves** when something new arrives. Every policy is a guess about the future from the past. My notebook puts them behind one interface, [`eviction_cache.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/eviction/eviction_cache.h): `get` counts as an access, and `put` returns the page it evicted, if any, so policies can be compared on the same trace.
 
 ### FIFO: the oldest insert leaves
 
-The first guess is the simplest: whatever arrived first has had its chance. [`fifo.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/eviction/fifo.h) keeps a queue of arrivals and a hash map for lookups. Note that `get` does not touch the queue: in FIFO, using a page buys it nothing. That is exactly its weakness, since a page read on every request is evicted on schedule anyway.
+The first guess is the simplest: whatever arrived first has had its chance. [`fifo.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/eviction/fifo.h) keeps a queue of arrivals and a hash map for lookups. Note that `get` does not touch the queue: in FIFO, using a page buys it nothing. That is exactly its weakness, since a page read on every request is evicted on schedule anyway.
 
 ### LRU: the least recently used leaves
 
-So let use count. LRU evicts the page untouched for longest, betting that recent use predicts the next use. The question is how to make "touch" and "evict the oldest" both $$O(1)$$. A hash map finds a page in $$O(1)$$, and a doubly linked list ordered by recency moves any node to the front in $$O(1)$$ once you hold a pointer to it, so use both: the map stores pointers into the list. [`lru.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/eviction/lru.h) moves a page to the head on every `get` and `put`, and evicts from the tail, using sentinel head and tail nodes so eviction never has to special-case an empty end of the list.
+So let use count. LRU evicts the page untouched for longest, betting that recent use predicts the next use. The question is how to make "touch" and "evict the oldest" both $$O(1)$$. A hash map finds a page in $$O(1)$$, and a doubly linked list ordered by recency moves any node to the front in $$O(1)$$ once you hold a pointer to it, so use both: the map stores pointers into the list. [`lru.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/eviction/lru.h) moves a page to the head on every `get` and `put`, and evicts from the tail, using sentinel head and tail nodes so eviction never has to special-case an empty end of the list.
 
 LRU has its own blind spot. One long scan, such as a query reading a whole table once, touches every page exactly once, and each of those pages becomes "most recent" in turn. The scan flushes the hot set, even though none of the scanned pages will be read again.
 
 ### LFU: the least frequently used leaves
 
-Counting uses instead of timing the last one fixes the scan: a page read once cannot outrank a page read a thousand times. The cost is the opposite blind spot: a page that was hot an hour ago keeps its high count and lingers. An $$O(1)$$ LFU keeps a list of pages per frequency and a pointer to the smallest non-empty frequency. That design is the next one to write; [`lfu.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/eviction/lfu.h) is a stub for now.
+Counting uses instead of timing the last one fixes the scan: a page read once cannot outrank a page read a thousand times. The cost is the opposite blind spot: a page that was hot an hour ago keeps its high count and lingers. An $$O(1)$$ LFU keeps a list of pages per frequency and a pointer to the smallest non-empty frequency. That design is the next one to write; [`lfu.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/eviction/lfu.h) is a stub for now.
 
 ### 2Q: make a page earn its place
 
-2Q (Johnson and Shasha) keeps LRU's recency and adds a probation period, so that touching a page once is not enough to enter the hot set. It uses three queues, as in [`lru-2q.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/eviction/lru-2q.h):
+2Q (Johnson and Shasha) keeps LRU's recency and adds a probation period, so that touching a page once is not enough to enter the hot set. It uses three queues, as in [`lru-2q.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/eviction/lru-2q.h):
 
 - **A1in**, a FIFO for pages seen for the first time. Reading them again does not reorder them.
 - **A1out**, a ghost FIFO that stores **only the keys** of pages that aged out of A1in, no data.
@@ -1044,15 +1044,15 @@ Gray et al. classify aggregates by their state. **Distributive** ones like `SUM`
 
 ## From the Notebook {#notebook}
 
-Implementations from my [competitive programming notebook](https://github.com/lamng3/competitive-programming-notebook), tagged with their [USACO Guide](https://usaco.guide/) level where they have one.
+Implementations from my [systems notebook](https://github.com/lamng3/systems-notebook), tagged with their [USACO Guide](https://usaco.guide/) level where they have one.
 
 - **Persistent segment tree** (advanced). [`PersistentSegmentTree.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/data_structures/rurq/PersistentSegmentTree.h): Persistent sparse segment tree. [`PersistentSegmentTree.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/python/data_structures/rurq/PersistentSegmentTree.py): The same tree in Python.
 - **Compressed sparse row** (silver). [`CSR.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/data_structures/compress/CSR.h): Adjacency stored as offsets and edges. [`CSR.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/python/data_structures/compress/CSR.py): The same layout in Python.
-- **Filters** (advanced). [`bloomfilter.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/data_structures/bloomfilter.h): Bloom filter. [`BloomFilter.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/python/databases/data_structures/BloomFilter.py): The same filter in Python. [`countminsketch.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/data_structures/countminsketch.h): Count-min sketch with seeded hashes, merge, and top k. [`CountMinSketch.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/python/databases/data_structures/CountMinSketch.py): The same sketch in Python. [`cuckoofilter.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/data_structures/cuckoofilter.h): Cuckoo filter with fingerprints, kicks, and deletes. [`CuckooFilter.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/python/databases/data_structures/CuckooFilter.py): The same filter in Python.
-- **Hash** (advanced). [`hash.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/data_structures/utils/hash.h): String hashes, mixers, and a rolling hash. [`hash.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/python/databases/data_structures/utils/hash.py): The string hashes in Python.
-- **Skip list** (advanced). [`skiplist.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/data_structures/skiplist.h): Skip list. [`Skiplist.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/python/databases/data_structures/Skiplist.py): The same structure in Python.
-- **Quadtree**. [`QuadTree.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/python/databases/data_structures/QuadTree.py): Rectangle sums with point updates on a grid. [`308.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/contests/leetcode/solve/quadtree/308.py): LeetCode 308 with the quadtree. [`427.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/contests/leetcode/solve/quadtree/427.py): LeetCode 427, a region quadtree that merges equal leaves.
-- **Caches** (advanced). [`fifo.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/eviction/fifo.h): FIFO eviction. [`lru.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/eviction/lru.h): LRU eviction. [`lfu.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/eviction/lfu.h): LFU eviction. [`lru-2q.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/databases/eviction/lru-2q.h): LRU-2Q eviction.
+- **Filters** (advanced). [`bloomfilter.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/data_structures/bloomfilter.h): Bloom filter. [`BloomFilter.py`](https://github.com/lamng3/systems-notebook/blob/main/python/databases/data_structures/BloomFilter.py): The same filter in Python. [`countminsketch.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/data_structures/countminsketch.h): Count-min sketch with seeded hashes, merge, and top k. [`CountMinSketch.py`](https://github.com/lamng3/systems-notebook/blob/main/python/databases/data_structures/CountMinSketch.py): The same sketch in Python. [`cuckoofilter.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/data_structures/cuckoofilter.h): Cuckoo filter with fingerprints, kicks, and deletes. [`CuckooFilter.py`](https://github.com/lamng3/systems-notebook/blob/main/python/databases/data_structures/CuckooFilter.py): The same filter in Python.
+- **Hash** (advanced). [`hash.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/data_structures/utils/hash.h): String hashes, mixers, and a rolling hash. [`hash.py`](https://github.com/lamng3/systems-notebook/blob/main/python/databases/data_structures/utils/hash.py): The string hashes in Python.
+- **Skip list** (advanced). [`skiplist.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/data_structures/skiplist.h): Skip list. [`Skiplist.py`](https://github.com/lamng3/systems-notebook/blob/main/python/databases/data_structures/Skiplist.py): The same structure in Python.
+- **Quadtree**. [`QuadTree.py`](https://github.com/lamng3/systems-notebook/blob/main/python/databases/data_structures/QuadTree.py): Rectangle sums with point updates on a grid. [`308.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/contests/leetcode/solve/quadtree/308.py): LeetCode 308 with the quadtree. [`427.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/contests/leetcode/solve/quadtree/427.py): LeetCode 427, a region quadtree that merges equal leaves.
+- **Caches** (advanced). [`fifo.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/eviction/fifo.h): FIFO eviction. [`lru.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/eviction/lru.h): LRU eviction. [`lfu.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/eviction/lfu.h): LFU eviction. [`lru-2q.h`](https://github.com/lamng3/systems-notebook/blob/main/notebook/databases/eviction/lru-2q.h): LRU-2Q eviction.
 
 ## Practice {#practice}
 

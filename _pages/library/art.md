@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "ART"
-description: "ART in Python, from my competitive programming notebook."
+description: "ART in Python, from my systems notebook."
 permalink: /library/art/
 slug: art
 ---

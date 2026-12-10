@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "Quadtree"
-description: "Quadtree in Python, from my competitive programming notebook."
+description: "Quadtree in Python, from my systems notebook."
 permalink: /library/quadtree/
 slug: quadtree
 ---

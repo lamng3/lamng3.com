@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "LFU Cache"
-description: "LFU Cache in C++, from my competitive programming notebook."
+description: "LFU Cache in C++, from my systems notebook."
 permalink: /library/lfu/
 slug: lfu
 ---

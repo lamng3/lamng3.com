@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "2Q Cache"
-description: "2Q Cache in C++, from my competitive programming notebook."
+description: "2Q Cache in C++, from my systems notebook."
 permalink: /library/lru-two-q/
 slug: lru-two-q
 ---

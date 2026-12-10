@@ -142,7 +142,20 @@
   image: library.jpg
   lead: C++ and Python implementations of the algorithms and data structures I use for competitive programming and interviews, with contest templates.
   body:
-    - "44 entries, from segment trees and Fenwick trees to rolling hashes, graph algorithms, caches and probabilistic sketches. Each comes from my notebook, where it has unit tests, and has its own page with the code and a copy button. The [algorithm notes](/blog/) explain many of the ideas behind them."
+    - "55 entries, from segment trees and Fenwick trees to rolling hashes, graph algorithms, caches and probabilistic sketches. Each comes from my notebooks, where it has unit tests, and has its own page with the code and a copy button. The [algorithm notes](/blog/) explain many of the ideas behind them."
   links:
     - { label: Library, url: "/library/" }
     - { label: Code, url: "https://github.com/lamng3/competitive-programming-notebook" }
+
+- slug: systems-notebook
+  title: Systems Notebook
+  date: 2026-12-09
+  repo: lamng3/systems-notebook
+  stars: 0
+  languages: [C++, Python]
+  category: Systems
+  lead: Databases, parallel algorithms, operating systems, and vector search in C++ and Python, to implement and play with.
+  body:
+    - "Storage structures (Bloom and cuckoo filters, a count-min sketch, a skip list, adaptive radix trees, and cache eviction policies), parallel algorithms written with ParlayLib and timed against sequential versions, and faiss set up for building vector indexes such as HNSW. Contest algorithms stay in the [library](/library/)."
+  links:
+    - { label: Code, url: "https://github.com/lamng3/systems-notebook" }

@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "Adaptive Radix Trie"
-description: "Adaptive Radix Trie in Python, from my competitive programming notebook."
+description: "Adaptive Radix Trie in Python, from my systems notebook."
 permalink: /library/adaptiveradixtrie/
 slug: adaptiveradixtrie
 ---

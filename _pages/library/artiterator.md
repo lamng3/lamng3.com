@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "ARTIterator"
-description: "ARTIterator in Python, from my competitive programming notebook."
+description: "ARTIterator in Python, from my systems notebook."
 permalink: /library/artiterator/
 slug: artiterator
 ---

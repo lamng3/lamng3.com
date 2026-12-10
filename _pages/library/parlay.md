@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "parlay"
-description: "parlay in C++, from my competitive programming notebook."
+description: "parlay in C++, from my systems notebook."
 permalink: /library/parlay/
 slug: parlay
 ---

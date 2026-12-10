@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "Eviction Cache Interface"
-description: "Eviction Cache Interface in C++, from my competitive programming notebook."
+description: "Eviction Cache Interface in C++, from my systems notebook."
 permalink: /library/eviction-cache/
 slug: eviction-cache
 ---

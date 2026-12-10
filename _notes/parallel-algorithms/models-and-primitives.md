@@ -5,7 +5,7 @@ updated: 2026-11-23
 
 - **Lecture 1**, September 8, 2026: work and depth, scheduling, basic parallel primitives.
 - **Reading:** Guy E. Blelloch, Laxman Dhulipala, and Yihan Sun, [_Introduction to Parallel Algorithms_](https://www.cs.umd.edu/~laxman/notes/parallel.pdf), draft of February 6, 2023, Section 2 (Models).
-- **Code:** [`notebook/parallel/book/map.cpp`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/parallel/book/map.cpp) and [`notebook/parallel/book/sum.cpp`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/parallel/book/sum.cpp).
+- **Code:** [`notebook/parallel/book/map.cpp`](https://github.com/lamng3/systems-notebook/blob/main/notebook/parallel/book/map.cpp) and [`notebook/parallel/book/sum.cpp`](https://github.com/lamng3/systems-notebook/blob/main/notebook/parallel/book/sum.cpp).
 
 ## The question
 
@@ -133,8 +133,8 @@ So to prove a race-free parallel program correct, it is enough to prove its sequ
 
 The code for this chapter is in the `notebook/parallel/book` folder of my notebook, one file per example from the reading. Each file times several versions of one algorithm, with two tools from the notebook:
 
-- `parbench::run`, from [`tools/parbench.h`](https://github.com/lamng3/competitive-programming-notebook/blob/main/tools/parbench.h), times a version and checks its answer against the first version's;
-- `cppar`, from [`tools/cppar.py`](https://github.com/lamng3/competitive-programming-notebook/blob/main/tools/cppar.py), builds a file with ParlayLib and runs it on 1, 2, 4, 8, and 12 threads.
+- `parbench::run`, from [`tools/parbench.h`](https://github.com/lamng3/systems-notebook/blob/main/tools/parbench.h), times a version and checks its answer against the first version's;
+- `cppar`, from [`tools/cppar.py`](https://github.com/lamng3/systems-notebook/blob/main/tools/cppar.py), builds a file with ParlayLib and runs it on 1, 2, 4, 8, and 12 threads.
 
 All times below come from my laptop, an Apple M2 Pro with 12 cores (8 performance cores and 4 slower efficiency cores), on $n = 2^{24}$ random integers below 100. Each is the median of 7 runs. Sequential code ignores the thread count, so its row in each table shows how much runs vary.
 
@@ -176,7 +176,7 @@ Map(f, A)
     return B
 ```
 
-My version, from [`book/map.cpp`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/parallel/book/map.cpp), with $f(x) = 10x$:
+My version, from [`book/map.cpp`](https://github.com/lamng3/systems-notebook/blob/main/notebook/parallel/book/map.cpp), with $f(x) = 10x$:
 
 ```cpp
 parlay::sequence<long long> map_parallel(const parlay::sequence<long long>& a) {
@@ -191,7 +191,7 @@ parlay::sequence<long long> map_parallel(const parlay::sequence<long long>& a) {
 
 Table 1.2 has the times. The map runs 4.8 times faster than the loop on 8 threads. On one thread it is a little slower than the loop, 8.06 against 6.85 milliseconds.
 
-**Table 1.2.** Milliseconds to map $f(x) = 10x$ over $2^{24}$ integers, in [`book/map.cpp`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/parallel/book/map.cpp), by number of threads.
+**Table 1.2.** Milliseconds to map $f(x) = 10x$ over $2^{24}$ integers, in [`book/map.cpp`](https://github.com/lamng3/systems-notebook/blob/main/notebook/parallel/book/map.cpp), by number of threads.
 
 | version                           |    1 |    2 |    4 |    8 |   12 |
 | --------------------------------- | ---: | ---: | ---: | ---: | ---: |
@@ -219,7 +219,7 @@ Sum(A)
     return ℓ + r
 ```
 
-My version, from [`book/sum.cpp`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/parallel/book/sum.cpp), recurses on slices:
+My version, from [`book/sum.cpp`](https://github.com/lamng3/systems-notebook/blob/main/notebook/parallel/book/sum.cpp), recurses on slices:
 
 ```cpp
 template<typename It>
@@ -241,7 +241,7 @@ The two lambdas write different variables, `left` and `right`, and the parent re
 
 Table 1.3 compares it with a plain loop, the same recursion without `par_do`, a version with a cutoff, and ParlayLib's own `parlay::reduce`.
 
-**Table 1.3.** Milliseconds to add up $2^{24}$ integers with each version in [`book/sum.cpp`](https://github.com/lamng3/competitive-programming-notebook/blob/main/notebook/parallel/book/sum.cpp), by number of threads.
+**Table 1.3.** Milliseconds to add up $2^{24}$ integers with each version in [`book/sum.cpp`](https://github.com/lamng3/systems-notebook/blob/main/notebook/parallel/book/sum.cpp), by number of threads.
 
 | version                                       |    1 |    2 |    4 |    8 |   12 |
 | --------------------------------------------- | ---: | ---: | ---: | ---: | ---: |

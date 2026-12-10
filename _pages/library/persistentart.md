@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "Persistent ART"
-description: "Persistent ART in Python, from my competitive programming notebook."
+description: "Persistent ART in Python, from my systems notebook."
 permalink: /library/persistentart/
 slug: persistentart
 ---

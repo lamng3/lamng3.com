@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "Bloom Filter"
-description: "Bloom Filter in C++ and Python, from my competitive programming notebook."
+description: "Bloom Filter in C++ and Python, from my systems notebook."
 permalink: /library/bloomfilter/
 slug: bloomfilter
 ---

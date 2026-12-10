@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "Cuckoo Filter"
-description: "Cuckoo Filter in C++ and Python, from my competitive programming notebook."
+description: "Cuckoo Filter in C++ and Python, from my systems notebook."
 permalink: /library/cuckoofilter/
 slug: cuckoofilter
 ---

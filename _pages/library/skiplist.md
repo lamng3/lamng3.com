@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "Skip List"
-description: "Skip List in C++ and Python, from my competitive programming notebook."
+description: "Skip List in C++ and Python, from my systems notebook."
 permalink: /library/skiplist/
 slug: skiplist
 ---

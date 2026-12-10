@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "Hash Function Factory"
-description: "Hash Function Factory in C++ and Python, from my competitive programming notebook."
+description: "Hash Function Factory in C++ and Python, from my systems notebook."
 permalink: /library/hash/
 slug: hash
 ---

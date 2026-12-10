@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "Count-Min Sketch"
-description: "Count-Min Sketch in C++ and Python, from my competitive programming notebook."
+description: "Count-Min Sketch in C++ and Python, from my systems notebook."
 permalink: /library/countminsketch/
 slug: countminsketch
 ---

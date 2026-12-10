@@ -1,7 +1,7 @@
 ---
 layout: template
 title: "FIFO Cache"
-description: "FIFO Cache in C++, from my competitive programming notebook."
+description: "FIFO Cache in C++, from my systems notebook."
 permalink: /library/fifo/
 slug: fifo
 ---

@@ -4,7 +4,7 @@ title: "Scalable Parallel Algorithms and Data Structures"
 by: "CMSC 858N, University of Maryland, Fall 2026, taught by Laxman Dhulipala"
 source: https://www.cs.umd.edu/~laxman/paralg-f26.html
 source_label: The course
-practice: https://github.com/lamng3/competitive-programming-notebook/tree/main/notebook/parallel
+practice: https://github.com/lamng3/systems-notebook/tree/main/notebook/parallel
 description: "Study notes from following CMSC 858N at the University of Maryland, one chapter per lecture, with practice code for the parallel algorithms."
 permalink: /notes/parallel-algorithms/
 started: 2026-11-23
@@ -41,4 +41,4 @@ parts:
 
 These are my notes from following _Scalable Parallel Algorithms and Data Structures_ (CMSC 858N, University of Maryland, Fall 2026), taught by Laxman Dhulipala, through its public schedule and readings. Each chapter covers one lecture or reading, in my own words: what I understood, the proofs I worked through, and the questions I still have. The mistakes are mine.
 
-Alongside the notes, I write the algorithms myself and time them on my own machine. That code, with a test and a benchmark for it, is in my [competitive programming notebook](https://github.com/lamng3/competitive-programming-notebook/tree/main/notebook/parallel).
+Alongside the notes, I write the algorithms myself and time them on my own machine. That code, with a test and a benchmark for it, is in my [systems notebook](https://github.com/lamng3/systems-notebook/tree/main/notebook/parallel).
