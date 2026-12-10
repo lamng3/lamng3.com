@@ -154,6 +154,11 @@
       title: Cache Eviction
     - id: accumulator
       title: Accumulators and Aggregates
+- slug: vector-search
+  title: Vector Search
+  sections:
+    - id: hnsw
+      title: Hierarchical Navigable Small Worlds
 - slug: selected-leetcode-problems
   title: Selected LeetCode Problems
   sections: []

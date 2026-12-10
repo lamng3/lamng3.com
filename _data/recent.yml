@@ -1,5 +1,9 @@
 # Newest first. Keep this to the notes you still want on the algorithms index.
 # Drop a line when it is no longer current.
+- date: "2026-12-10"
+  title: Hierarchical Navigable Small Worlds
+  topic: Vector Search
+  url: /blog/vector-search/#hnsw
 - date: "2026-12-08"
   title: Divide and Conquer Optimization
   topic: Dynamic Programming
