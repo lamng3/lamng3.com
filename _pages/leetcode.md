@@ -3,7 +3,7 @@ layout: post
 title: "Selected LeetCode Problems"
 description: "A running, hand-picked list of LeetCode problems I found interesting, each tagged with the topic or technique it exercises. A companion index to the technique write-ups on this site."
 permalink: /blog/selected-leetcode-problems/
-last_updated: 2026-12-08
+last_updated: 2026-12-13
 author: Lam Nguyen
 toc:
   sidebar: right
@@ -52,3 +52,4 @@ A running list of LeetCode problems worth remembering, each labeled with the top
 | [359 — Logger Rate Limiter](https://leetcode.com/problems/logger-rate-limiter/)                                                                                      | [Lambdas as Callbacks, Hash Map](/blog/performance/#lambda-callbacks)                                                 |
 | [4128 — Weighted Range Sum Queries](https://leetcode.com/problems/weighted-range-sum-queries/)                                                                       | [Two Fenwick Trees, Weighted Sums](/blog/range-queries/#two-fenwick-trees)                                            |
 | [1478 — Allocate Mailboxes](https://leetcode.com/problems/allocate-mailboxes/)                                                                                       | [Divide and Conquer DP, Quadrangle Inequality](/blog/dynamic-programming/#divide-and-conquer-dp)                      |
+| [4141 — Longest Subsequence With Prime Differences II](https://leetcode.com/problems/longest-subsequence-with-prime-differences-ii/)                                 | [Bitset, Sieve](/blog/performance/#bitset)                                                                            |

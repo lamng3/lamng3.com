@@ -4,6 +4,10 @@
   title: Hierarchical Navigable Small Worlds
   topic: Vector Search
   url: /blog/vector-search/#hnsw
+- date: "2026-12-13"
+  title: Bitsets
+  topic: Performance Optimization
+  url: /blog/performance/#bitset
 - date: "2026-12-08"
   title: Divide and Conquer Optimization
   topic: Dynamic Programming

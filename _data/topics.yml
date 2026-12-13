@@ -135,6 +135,8 @@
   sections:
     - id: lambda-callbacks
       title: Lambdas as Callbacks
+    - id: bitset
+      title: Bitsets
 - slug: databases
   title: Databases
   sections:
