@@ -7,7 +7,7 @@ description: "Study notes from the books and courses I am working through, one p
 
 <section class="library-intro">
   <h2>Study notes</h2>
-  <p>Notes from the books and courses I am working through, one page per chapter, written as I read.</p>
+  <p>Notes from the books and courses I am working through.</p>
 </section>
 
 {%- assign books = site.notes | where: 'layout', 'notebook' | sort: 'started' | reverse %}

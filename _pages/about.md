@@ -14,13 +14,13 @@ description: >-
 
 <section id="about" class="intro">
   <p><strong>I build semantic data infrastructure for trustworthy AI agents.</strong></p>
-  <p>I work on AI for science and research computing at the Center for Materials Data Science and agentic security at Microsoft. I want agents to get the right context, from the right source, at a bounded cost. I apply methods from <em>databases</em> and <em>algorithms</em> to LLM reasoning: vector search, agent memory, natural language interfaces, and fast, verifiable query processing.</p>
-  <p><strong>Research interests</strong></p>
+  <p>I work on vector search and research computing at the Center for Materials Data Science, and on agentic security at Microsoft. I want agents to get the right context, from the right source, at a bounded cost. I apply methods from <em>databases</em> and <em>algorithms</em> to LLM reasoning: vector search, agent memory, and fast, verifiable query processing.</p>
+  <p>Like the universe, my research interests are expanding at an accelerating rate:</p>
   <ul class="interests">
     <li><strong>Vector search</strong>: graph-based indexing, hardware-aware algorithms, and graph theory.</li>
-    <li><strong>Algorithms</strong>: batch-dynamic graphs, tree search, and bandits.</li>
+    <li><strong>Algorithms</strong>: batch-dynamic graphs, online refinement, tree search, and bandits.</li>
+    <li><strong>Agentic memory</strong>: memory tiers, eviction policies, and dreaming engines.</li>
     <li><strong>Semantic data</strong>: ontology matching, dynamic knowledge bases, and governance.</li>
-    <li><strong>Trustworthy agents</strong>: agentic memory, dream engine, security, and NLIDB.</li>
     <li><strong>AI for science</strong>: scientific agents and hypothesis validation.</li>
   </ul>
 </section>

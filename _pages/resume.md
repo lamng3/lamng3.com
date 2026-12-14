@@ -133,7 +133,7 @@ description: Lam Nguyen's academic resume, with education, publications, researc
     <h3>Software Engineer Intern at Amazon</h3>
     <p class="resume-meta">2023</p>
     <ul>
-      <li>Ranking inference for voice shopping, and a dashboard benchmarking LLMs on human feedback.</li>
+      <li>Ranking inference for voice shopping, and LLM benchmarks on human feedback.</li>
     </ul>
   </div>
 
@@ -169,6 +169,7 @@ description: Lam Nguyen's academic resume, with education, publications, researc
     <li>Top 1% in <a href="https://leetcode.com/u/lamng3/">LeetCode</a> contests, 1,000+ problems solved</li>
     <li>Gold Medal, Hanoi Open Mathematics Competition, Senior Division</li>
     <li>Silver Medal, Singapore Mathematical Olympiad</li>
+    <li>Silver Medal, Mathematical Young Talent Search, Vietnam Mathematical Society</li>
     <li>6th Place, Vietnam's Brainiest Kid, national academic game show broadcast by VTV</li>
   </ul>
 </section>
