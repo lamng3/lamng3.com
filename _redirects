@@ -18,6 +18,10 @@ http://lamng3.netlify.app/*  https://lamng3.com/:splat  301!
 # Same trailing-slash caveat as /leetmath/: no /naruto -> /naruto/ rule.
 /naruto/*  https://lamng3.github.io/naruto/:splat  200!
 
+# A private page on Firebase Hosting, served here under /vision/ (proxy). It asks for a password.
+# Same trailing-slash caveat as /leetmath/: no /vision -> /vision/ rule.
+/vision/*  https://lamng3-vision.web.app/:splat  200!
+
 # The OntoCheck benchmark leaderboard is hosted on GitHub Pages (lamng3/ontocheck_benchmark_leaderboard) and served here under /ontocheck_benchmark_leaderboard/ (proxy).
 # Same trailing-slash caveat as /leetmath/: no /ontocheck_benchmark_leaderboard -> /ontocheck_benchmark_leaderboard/ rule.
 /ontocheck_benchmark_leaderboard/*  https://lamng3.github.io/ontocheck_benchmark_leaderboard/:splat  200!
