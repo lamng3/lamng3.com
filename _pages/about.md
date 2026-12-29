@@ -14,7 +14,7 @@ description: >-
 
 <section id="about" class="intro">
   <p><strong>I build semantic data infrastructure for trustworthy AI agents.</strong></p>
-  <p>I am a Member of Technical Staff at the Center for Materials Data Science, working on vector search and research computing, and a Software Engineer at Microsoft, working on agentic security (UEBA). I want agents to get the right context, from the right source, at a bounded cost. I apply methods from <em>databases</em> and <em>algorithms</em> to LLM reasoning: vector search, agent memory, and fast, verifiable query processing.</p>
+  <p>I am a Member of Technical Staff at the Center for Materials Data Science, working on vector search and research computing, and a Software Engineer at Microsoft, working on agentic security. I want agents to get the right context, from the right source, at a bounded cost. I apply methods from <em>databases</em> and <em>algorithms</em> to LLM reasoning: vector search, agent memory, and fast, verifiable query processing.</p>
   <p>Like the universe, my research interests are expanding:</p>
   <ul class="interests">
     <li><strong>Vector search</strong>: graph-based indexing, hardware-aware algorithms, and graph theory.</li>
