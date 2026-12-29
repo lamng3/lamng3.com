@@ -115,7 +115,7 @@ description: Lam Nguyen's academic resume, with education, publications, researc
 
   <div class="job">
     <h3>Software Engineer at Microsoft</h3>
-    <p class="resume-meta">2025 – 2026</p>
+    <p class="resume-meta">2025 – Present</p>
     <ul>
       <li>Risky-file clustering and schema-constrained retrieval for natural language to KQL.</li>
     </ul>
