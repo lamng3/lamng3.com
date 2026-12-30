@@ -3,7 +3,7 @@ layout: post
 title: "Data Structure Design"
 description: "Before picking a structure, name the query it has to answer. Then decide what can be built once and shared instead of rebuilt on every call."
 permalink: /blog/data-structure-design/
-last_updated: 2026-10-10
+last_updated: 2026-12-29
 author: Lam Nguyen
 toc:
   sidebar: right
@@ -192,6 +192,138 @@ The catalog has a pattern, and it is in step 2 every time. Each certificate is a
 
 So the real work in designing one of these is never the code. It is finding the argument that lets you stop looking at most of the set — and then checking that an update only disturbs a constant amount of what you kept.
 
+## K-th Distinct String in a Stream {#kth-distinct-stream}
+
+[LeetCode 2053 — Kth Distinct String in an Array](https://leetcode.com/problems/kth-distinct-string-in-an-array/): a string is distinct if it appears exactly once in the array. Return the $$k$$-th distinct string in order of appearance, or `""` if there are fewer than $$k$$.
+
+With the whole array in hand this takes two passes: count every string, then walk the array and stop at the $$k$$-th one with count $$1$$. Now let the strings arrive one at a time, and ask for the answer after each of them. Repeating the second pass costs $$O(n)$$ per question. Can the answer always be ready?
+
+### What one arrival changes
+
+Keep the strings seen exactly once in a list, in order of arrival. The query is the $$k$$-th node of that list. A new string $$s$$ does one of three things:
+
+- **First time:** $$s$$ joins the end of the list.
+- **Second time:** $$s$$ leaves the list, from wherever it is.
+- **Third time or later:** nothing. It left already, and it never comes back.
+
+A linked list does the first two in $$O(1)$$, as long as a hash map gives the node of each string. The node has to be removed from the middle, so the list is doubly linked.
+
+### Keep a pointer to the k-th node
+
+Walking to the $$k$$-th node would cost $$O(k)$$ per question, so keep a pointer to it, the **candidate**. It is null while the list has fewer than $$k$$ nodes. Each update moves it by at most one step:
+
+- **Adding at the end** doesn't change the position of any other node. The candidate changes only when the size reaches exactly $$k$$, and then it is the new node.
+- **Removing a node after the candidate** changes nothing before it, so the candidate stays.
+- **Removing the candidate, or a node before it,** moves every later node up by one position. The new $$k$$-th node is `candidate->next`, or null if there is none.
+
+One question is left: is the removed node before or after the candidate? A linked list can't tell without walking. But nodes join only at the end, so the list is always sorted by arrival time. Give each node a **timestamp** when it joins, and comparing two timestamps answers it.
+
+With $$k = 2$$:
+
+| Arrives | Seen exactly once | Candidate |
+| ------- | ----------------- | --------- |
+| `x`     | `x`               | none      |
+| `y`     | `x`, `y`          | `y`       |
+| `z`     | `x`, `y`, `z`     | `y`       |
+| `x`     | `y`, `z`          | `z`       |
+| `y`     | `z`               | none      |
+| `w`     | `z`, `w`          | `w`       |
+
+<details markdown="1">
+<summary>C++ implementation</summary>
+
+```cpp
+class StreamProcessor {
+private:
+    struct Node {
+        string s;
+        int value, timestamp;
+        Node* prev;
+        Node* next;
+        Node() : s(""), value(-1), timestamp(0), prev(nullptr), next(nullptr) {}
+        Node(const string& s, const int value)
+            : s(s), value(value), timestamp(0), prev(nullptr), next(nullptr) {}
+    };
+
+    int k, size, timestamp;
+    Node* head;
+    Node* tail;
+    unordered_map<string, Node*> mp;
+    Node* candidate;
+
+    void connectNodes(Node* a, Node* b) {
+        a->next = b;
+        b->prev = a;
+    }
+
+    void addNode(Node* node) {
+        timestamp += 1;
+        node->timestamp = timestamp;
+        connectNodes(tail->prev, node);
+        connectNodes(node, tail);
+        size += 1;
+        if (size == k) candidate = node;
+    }
+
+    void removeNode(Node* node) {
+        // compare candidate with current removed node
+        if (candidate && candidate->timestamp >= node->timestamp) {
+            // position of candidate is moved by 1
+            candidate = candidate->next;
+            if (candidate == tail) candidate = nullptr;
+        }
+        connectNodes(node->prev, node->next);
+        size -= 1;
+    }
+
+public:
+    StreamProcessor(int k) : k(k), size(0), timestamp(0) {
+        head = new Node();
+        tail = new Node();
+        connectNodes(head, tail);
+        candidate = nullptr;
+    }
+
+    void addString(const string& s) {
+        auto it = mp.find(s);
+        if (it == mp.end()) {
+            Node* node = new Node(s, 1);
+            addNode(node);
+            mp[s] = node;
+        }
+        else {
+            Node* node = it->second;
+            if (node->value > 1) return;
+            node->value += 1;
+            removeNode(node);
+        }
+    }
+    string kthDistinct() {
+        return candidate ? candidate->s : "";
+    }
+};
+
+// arr arrives as a stream of strings
+class Solution {
+public:
+    string kthDistinct(vector<string>& arr, int k) {
+        StreamProcessor stream(k);
+        for (auto& s : arr) stream.addString(s);
+        return stream.kthDistinct();
+    }
+};
+```
+
+</details>
+
+Each string costs one hash lookup and a constant number of pointer changes, so `addString` is $$O(\vert s \vert)$$ on average, and `kthDistinct` only reads the candidate. The memory grows with the number of different strings: a repeated string has to stay in the map, or its third arrival would look like its first.
+
+### The takeaway
+
+- When the answer is a position in a changing list, keep a pointer to it and work out how far one update can move it. Here that is one step.
+- If elements join only at the end, a timestamp per node tells which of two nodes comes first, in $$O(1)$$.
+- This works because $$k$$ is fixed. If every question brings its own $$k$$, one pointer is not enough: use a [Fenwick tree](/blog/range-queries/#fenwick-tree) over arrival times and search it for the $$k$$-th one, in $$O(\log n)$$.
+
 ## Static Precompute {#static-precompute}
 
 Naming the query tells you what to maintain. The companion question is what _not_ to rebuild: a table that does not depend on the input belongs outside the call.
@@ -288,6 +420,12 @@ When a table is a pure function of _nothing but constants_ — not of the input 
 - [LeetCode 239 — Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/)
 - [LeetCode 3481 — Apply Substitutions](https://leetcode.com/problems/apply-substitutions/)
 - [LeetCode 355 — Design Twitter](https://leetcode.com/problems/design-twitter/)
+
+**K-th Distinct String in a Stream**
+
+- [LeetCode 2053 — Kth Distinct String in an Array](https://leetcode.com/problems/kth-distinct-string-in-an-array/)
+- [LeetCode 1429 — First Unique Number](https://leetcode.com/problems/first-unique-number/)
+- [LeetCode 146 — LRU Cache](https://leetcode.com/problems/lru-cache/)
 
 **Static Precompute**
 

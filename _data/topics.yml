@@ -128,6 +128,8 @@
   sections:
     - id: name-the-query
       title: Name the Query First
+    - id: kth-distinct-stream
+      title: K-th Distinct String in a Stream
     - id: static-precompute
       title: Static Precompute
 - slug: performance

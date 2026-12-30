@@ -1,5 +1,9 @@
 # Newest first. Keep this to the notes you still want on the algorithms index.
 # Drop a line when it is no longer current.
+- date: "2026-12-29"
+  title: K-th Distinct String in a Stream
+  topic: Data Structure Design
+  url: /blog/data-structure-design/#kth-distinct-stream
 - date: "2026-12-10"
   title: Hierarchical Navigable Small Worlds
   topic: Vector Search
