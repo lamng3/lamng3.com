@@ -71,8 +71,9 @@
     }
     return path;
   }
-  let path = [];
-  let began = 0;
+  // The searches on show: the last one is current, and the ones before it are fading out
+  let trails = [];
+  let over = false; // while the mouse is on the graph, it chooses what to search for
 
   // Life: pictures made of the same dots
   const PICTURES = [
@@ -193,8 +194,8 @@
       dot.wait = random() * 0.35;
     });
     moved = jump || calm ? -1e9 : now;
-    if (side === "work") seek(points[Math.floor(random() * SIZES[0])], 700);
-    else path = [];
+    trails = [];
+    if (side === "work") seek(points[Math.floor(random() * SIZES[0])], { wait: 700 });
     cv.setAttribute(
       "aria-label",
       side === "work" ? "A graph in three layers, and the path a vector search takes through it" : `Dots in the shape of ${subject()[1]}`
@@ -214,9 +215,12 @@
     }
     return t;
   }
-  function seek(target, wait = 0) {
-    path = search(target);
-    began = performance.now() + (calm ? -1e6 : wait);
+  function seek(target, { wait = 0, pace = 1700, fade = 700 } = {}) {
+    const began = performance.now() + (calm ? 0 : wait);
+    if (calm) trails = [];
+    const last = trails[trails.length - 1];
+    if (last) Object.assign(last, { gone: began, fade });
+    trails.push({ path: search(target), began, pace: calm ? 0 : pace, reached: [] });
     run();
   }
   function draw(now) {
@@ -248,30 +252,55 @@
       g.arc(d.x, d.y - bounce * H * 0.05 * d.light, Math.max(0, d.r * (1 + bounce * 0.3)), 0, 7);
       g.fill();
     }
-    const steps = Math.max(0, Math.min(path.length - 1, (now - began) / 130));
-    if (on && now > began) {
+    trails = trails.filter((s) => !s.gone || now < s.gone + s.fade);
+    let busy = false;
+    for (const s of trails) {
+      if (s.gone || now < s.began + s.pace) busy = true;
+      if (!on || now < s.began) continue;
+      const at = s.path.map(spot);
+      const far = [0]; // how long the path is up to each of its dots
+      for (let i = 1; i < at.length; i++) far.push(far[i - 1] + Math.hypot(at[i].x - at[i - 1].x, at[i].y - at[i - 1].y));
+      const k = s.pace ? Math.min(1, (now - s.began) / s.pace) : 1;
+      const head = far[far.length - 1] * (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2);
+      const strong = on * (s.gone ? Math.min(1, 1 - (now - s.gone) / s.fade) : 1);
       g.strokeStyle = g.fillStyle = `rgb(${ink})`;
-      g.lineWidth = 1.6;
       g.lineJoin = "round";
+      // The neighbors it compares at each dot light up for a moment
+      if (s.pace)
+        s.path.forEach(([level, dot], i) => {
+          if (far[i] > head) return;
+          const glow = 1 - (now - (s.reached[i] ??= now)) / 700;
+          if (glow <= 0) return;
+          busy = true;
+          g.globalAlpha = strong * glow * 0.45;
+          g.lineWidth = 1;
+          g.beginPath();
+          for (const other of layers[level].links[dot]) {
+            const o = spot([level, other]);
+            g.moveTo(at[i].x, at[i].y);
+            g.lineTo(o.x, o.y);
+          }
+          g.stroke();
+        });
+      g.globalAlpha = strong;
+      g.lineWidth = 1.6;
       g.beginPath();
-      for (let i = 0; i <= Math.ceil(steps); i++) {
-        const p = spot(path[i]);
-        if (!i) g.moveTo(p.x, p.y);
-        else {
-          const q = spot(path[i - 1]);
-          const part = Math.min(1, steps - i + 1);
-          g.lineTo(q.x + (p.x - q.x) * part, q.y + (p.y - q.y) * part);
-        }
+      g.moveTo(at[0].x, at[0].y);
+      for (let i = 1; i < at.length && far[i - 1] < head; i++) {
+        const part = Math.min(1, (head - far[i - 1]) / (far[i] - far[i - 1] || 1));
+        g.lineTo(at[i - 1].x + (at[i].x - at[i - 1].x) * part, at[i - 1].y + (at[i].y - at[i - 1].y) * part);
       }
       g.stroke();
-      for (let i = 0; i <= Math.floor(steps); i++) {
-        const p = spot(path[i]);
+      at.forEach((p, i) => {
+        const grown = s.pace ? Math.max(0, Math.min(1, (head - far[i]) / 14 + (i ? 0 : 1) + (k === 1 ? 1 : 0))) : 1;
+        if (!grown) return;
         g.beginPath();
-        g.arc(p.x, p.y, i === path.length - 1 ? 5.5 : 3.4, 0, 7);
+        g.arc(p.x, p.y, (i === at.length - 1 ? 5.5 : 3.4) * grown, 0, 7);
         g.fill();
-      }
+      });
     }
-    return t < 1 || (side === "work" ? steps < path.length - 1 : !calm && !!playing?.beat);
+    g.globalAlpha = 1;
+    return t < 1 || busy || (side === "life" && !calm && !!playing?.beat);
   }
   let visible = true;
   function run() {
@@ -289,21 +318,36 @@
   };
   const wait = () => {
     clearInterval(timer);
-    if (!calm) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 3200 : 4200);
+    if (!calm && !(over && side === "work")) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 3600 : 4200);
   };
   const aimAt = (e) => {
     if (side !== "work") return;
     const box = cv.getBoundingClientRect();
     const x = e.clientX - box.left;
     const y = e.clientY - box.top;
+    const level = [0, 1, 2].reduce((a, b) => (Math.abs(place(b, [0.5, 0.5])[1] - y) < Math.abs(place(a, [0.5, 0.5])[1] - y) ? b : a));
+    const off = (p) => near(place(level, p), [x, y]);
     let best = 0;
-    for (let i = 1; i < SIZES[0]; i++) if (near(place(0, points[i]), [x, y]) < near(place(0, points[best]), [x, y])) best = i;
-    const goal = path[path.length - 1];
-    if (goal && goal[1] === best) return;
-    seek(points[best], -1e6); // follows the pointer at once
-    wait();
+    for (let i = 1; i < SIZES[0]; i++) if (off(points[i]) < off(points[best])) best = i;
+    if (trails[trails.length - 1]?.for === best) return;
+    seek(points[best], { pace: 0, fade: 160 }); // follows the pointer at once
+    trails[trails.length - 1].for = best;
   };
-  cv.addEventListener("pointermove", (e) => e.pointerType === "mouse" && aimAt(e));
+  cv.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    if (!over) {
+      over = true;
+      wait();
+    }
+    aimAt(e);
+  });
+  cv.addEventListener("pointerleave", () => {
+    if (!over) return;
+    over = false;
+    if (side !== "work") return;
+    if (!calm) seek(points[Math.floor(random() * SIZES[0])], { wait: 500 });
+    wait();
+  });
   cv.addEventListener("click", (e) => {
     if (side === "work") aimAt(e);
     else next();
@@ -500,22 +544,29 @@
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turnTo(at + (dx < 0 ? 1 : -1));
   });
 
-  // How strong the bass is through a song, from 0 to 1, 50 times a second. The sound itself is not changed.
-  async function bass(blob) {
+  // How strong the bass is through a song (from 0 to 1, 50 times a second), and how loud each part of it is.
+  // The sound itself is not changed.
+  async function listen(blob) {
     const heard = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(await blob.arrayBuffer());
     const wave = heard.getChannelData(0);
     const step = heard.sampleRate / 50;
     const beat = new Float32Array(Math.ceil(wave.length / step));
     const keep = 1 - Math.exp((-2 * Math.PI * 110) / heard.sampleRate);
+    const parts = new Float32Array(200);
     let low = 0;
     for (let i = 0; i < wave.length; i++) {
+      parts[Math.floor((i / wave.length) * 200)] += wave[i] ** 2;
       low += (wave[i] - low) * keep;
       const at = Math.floor(i / step);
       if (Math.abs(low) > beat[at]) beat[at] = Math.abs(low);
     }
     const top = beat.slice().sort()[Math.floor(beat.length * 0.97)] || 1;
     let fall = 0;
-    return beat.map((v) => (fall = Math.max(Math.min(1, v / top) ** 2, fall * 0.82)));
+    const order = parts.slice().sort();
+    return {
+      beat: beat.map((v) => (fall = Math.max(Math.min(1, v / top) ** 2, fall * 0.82))),
+      loud: parts.map((v) => order.indexOf(v) / 200), // against the other parts of the same song
+    };
   }
   const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   function songs(all) {
@@ -525,13 +576,13 @@
     let now = -1;
     let asked = 0;
     let awake = false;
-    const beats = new Map();
+    const heard = new Map();
     const real = () => audio.src && !audio.src.startsWith("data:");
     // The dots follow the song that is playing
     const dance = () => {
       const s = real() && !audio.paused ? all[now] : null;
       if ((s?.id ?? null) === (playing?.id ?? null)) return;
-      playing = s && { id: s.id, title: s.title, beat: beats.get(s.id) };
+      playing = s && { id: s.id, title: s.title, beat: heard.get(s.id)?.beat };
       turn = 0;
       if (side === "life" && W) arrange();
       wait();
@@ -542,12 +593,85 @@
         const on = i === now && real() && !audio.paused;
         b.classList.toggle("on", on);
         b.setAttribute("aria-label", `${on ? "Pause" : "Play"} ${all[i].title}`);
-        if (i !== now) b.style.removeProperty("--played");
       });
+    // Below the song that was chosen: its loudness in dots, to drag or tap, and ten seconds back or forward
+    const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+    const wave = make("canvas");
+    const slider = make("div", { className: "wave", tabIndex: 0 }, wave);
+    const spent = make("time");
+    const step = (by, text, label) => {
+      const b = make("button", { type: "button", textContent: text, onclick: () => go(audio.currentTime + by) });
+      b.setAttribute("aria-label", label);
+      return b;
+    };
+    const deck = make(
+      "div",
+      { className: "deck" },
+      slider,
+      make("div", {}, spent, step(-10, "← 10 s", "Back 10 seconds"), step(10, "10 s →", "Forward 10 seconds"))
+    );
+    slider.setAttribute("role", "slider");
+    slider.setAttribute("aria-label", "Place in the song");
+    slider.setAttribute("aria-valuemin", 0);
+    const long = () => (real() && audio.duration) || all[now]?.seconds || 0;
+    function go(t) {
+      if (!real() || !audio.duration) return;
+      audio.currentTime = Math.max(0, Math.min(audio.duration - 0.1, t));
+      where();
+    }
+    function where() {
+      const w = slider.clientWidth;
+      const h = slider.clientHeight;
+      if (now < 0 || !w) return;
+      const t = real() ? audio.currentTime : 0;
+      spent.textContent = clock(t);
+      slider.setAttribute("aria-valuemax", Math.round(long()));
+      slider.setAttribute("aria-valuenow", Math.round(t));
+      slider.setAttribute("aria-valuetext", `${clock(t)} of ${clock(long())}`);
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      if (wave.width !== Math.round(w * dpr)) [wave.width, wave.height] = [Math.round(w * dpr), Math.round(h * dpr)];
+      const pen = wave.getContext("2d");
+      pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pen.clearRect(0, 0, w, h);
+      const loud = heard.get(all[now].id)?.loud;
+      const count = Math.floor(w / 7);
+      const [before, after] = [color("--text"), color("--dot")];
+      for (let i = 0; i < count; i++) {
+        const v = loud ? loud[Math.floor((i / count) * loud.length)] : 0;
+        const rows = 1 + 2 * Math.round(v ** 1.4 * 3); // 1, 3, 5, or 7 dots
+        pen.fillStyle = `rgb(${long() && (i + 0.5) / count < t / long() ? before : after})`;
+        for (let k = 0; k < rows; k++) {
+          pen.beginPath();
+          pen.arc(3.5 + i * 7, h / 2 + (k - (rows - 1) / 2) * 7, 2.3, 0, 7);
+          pen.fill();
+        }
+      }
+    }
+    let held = false;
+    const under = (e) => {
+      const box = slider.getBoundingClientRect();
+      go(((e.clientX - box.left) / box.width) * long());
+    };
+    slider.addEventListener("pointerdown", (e) => {
+      held = true;
+      slider.setPointerCapture(e.pointerId);
+      under(e);
+    });
+    slider.addEventListener("pointermove", (e) => held && under(e));
+    for (const end of ["pointerup", "pointercancel"]) slider.addEventListener(end, () => (held = false));
+    slider.addEventListener("keydown", (e) => {
+      const to = { ArrowLeft: audio.currentTime - 5, ArrowRight: audio.currentTime + 5, Home: 0, End: long() }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      go(to);
+    });
+    new ResizeObserver(where).observe(slider);
+
     async function play(i) {
       const s = all[(now = i % all.length)];
       const mine = ++asked;
       const b = list.children[now].firstChild;
+      b.after(deck);
       if (awake) audio.pause();
       else {
         // A phone lets only a tap start sound, and the song takes a moment to arrive
@@ -563,15 +687,15 @@
           if (parts.includes(null)) throw new Error("NONE");
           const blob = new Blob(parts.map(bytes), { type: s.mime || "audio/mpeg" });
           files.set(s.id, URL.createObjectURL(blob));
-          if (!calm)
-            bass(blob).then(
-              (beat) => {
-                beats.set(s.id, beat);
-                if (playing?.id === s.id) playing.beat = beat;
-                run();
-              },
-              () => {} // then the dots stay still
-            );
+          listen(blob).then(
+            (found) => {
+              heard.set(s.id, found);
+              if (playing?.id === s.id) playing.beat = found.beat;
+              where();
+              run();
+            },
+            () => {} // then the dots stay still
+          );
         }
         if (mine === asked) {
           audio.src = files.get(s.id);
@@ -582,11 +706,17 @@
       if (mine === asked && "mediaSession" in navigator)
         navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: "Lam Nguyen" });
       paint();
+      where();
     }
     list.replaceChildren(
       ...all.map((s, i) => {
-        const long = s.seconds ? `${Math.floor(s.seconds / 60)}:${String(s.seconds % 60).padStart(2, "0")}` : "";
-        const b = make("button", { type: "button" }, make("b", { textContent: s.title }), make("i"), make("time", { textContent: long }));
+        const b = make(
+          "button",
+          { type: "button" },
+          make("b", { textContent: s.title }),
+          make("i"),
+          make("time", { textContent: s.seconds ? clock(s.seconds) : "" })
+        );
         b.onclick = () => {
           if (i !== now || !real()) play(i);
           else if (audio.paused) audio.play().catch(() => {});
@@ -594,7 +724,16 @@
         };
         const li = make("li", {}, b);
         if (s.note) li.append(make("p", { textContent: s.note }));
-        if (s.made) li.append(make("p", { className: "made", textContent: s.made.split("\n").join(", ") }));
+        if (s.made)
+          li.append(
+            make("p", {
+              className: "made",
+              textContent: s.made
+                .split("\n")
+                .map((x) => x.replace(/ /g, "\u00a0"))
+                .join(", "),
+            })
+          );
         return li;
       })
     );
@@ -602,9 +741,18 @@
       paint();
       dance();
     };
-    audio.onended = () => real() && play(now + 1);
-    audio.ontimeupdate = () =>
-      real() && audio.duration && list.children[now]?.firstChild.style.setProperty("--played", audio.currentTime / audio.duration);
+    audio.onended = () => real() && all.length > 1 && play(now + 1);
+    audio.ontimeupdate = audio.onseeked = () => real() && where();
+    // The same from the lock screen of a phone, or the keys of a keyboard
+    if ("mediaSession" in navigator)
+      for (const [name, act] of Object.entries({
+        seekbackward: () => go(audio.currentTime - 10),
+        seekforward: () => go(audio.currentTime + 10),
+        seekto: (e) => go(e.seekTime),
+      }))
+        try {
+          navigator.mediaSession.setActionHandler(name, act);
+        } catch {}
     paint();
   }
 

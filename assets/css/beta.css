@@ -303,12 +303,11 @@ html[data-side="life"] body [data-side="work"] {
   margin-bottom: 2.25rem;
 }
 
-.tracks button {
+.tracks li > button {
   display: flex;
   align-items: center;
   width: 100%;
   min-height: 3.25rem;
-  background: linear-gradient(var(--text), var(--text)) left bottom / calc(var(--played, 0) * 100%) 1px no-repeat;
 }
 
 .tracks b {
@@ -332,7 +331,7 @@ html[data-side="life"] body [data-side="work"] {
   color: var(--muted);
 }
 
-.tracks button::before {
+.tracks li > button::before {
   content: "";
   box-sizing: border-box;
   flex: none;
@@ -344,15 +343,56 @@ html[data-side="life"] body [data-side="work"] {
   border-left-color: var(--faint);
 }
 
-.tracks button:hover::before {
+.tracks li > button:hover::before {
   border-left-color: var(--text);
 }
 
-.tracks .on::before {
+.tracks li > .on::before {
   width: 9px;
   height: 11px;
   border: solid var(--text);
   border-width: 0 3px;
+}
+
+/* The dots of a song, to drag or tap */
+.wave {
+  height: 3.5rem;
+  margin: 0.25rem 0;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wave:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.wave canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.deck > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  font-size: 0.95rem;
+}
+
+.deck time {
+  min-width: 2.5rem;
+}
+
+.deck button {
+  min-height: 2.75rem;
+  color: var(--muted);
+}
+
+.deck button:hover {
+  color: var(--text);
 }
 
 .tracks .wait {
