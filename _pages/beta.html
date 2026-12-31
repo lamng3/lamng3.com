@@ -89,7 +89,7 @@ sitemap: false
           <a href="{{ '/notes/' | relative_url }}">Notes</a>
           <a href="{{ '/publications/' | relative_url }}">Publications</a>
           <a href="{{ '/resume/' | relative_url }}">Resume</a>
-          <a href="{{ '/' | relative_url }}">The&nbsp;full&nbsp;page</a>
+          <a href="{{ '/' | relative_url }}">More about my work</a>
         </p>
       </div>
 
@@ -99,17 +99,17 @@ sitemap: false
           <p id="soon" hidden>The first ones are coming&nbsp;soon.</p>
         </section>
 
+        <section id="music" hidden>
+          <h2>Music</h2>
+          <ul class="tracks"></ul>
+        </section>
+
         <section id="photos" hidden>
           <div class="head">
             <h2>Photos</h2>
             <div class="kinds" role="group" aria-label="Which photos"></div>
           </div>
           <div class="wall"></div>
-        </section>
-
-        <section id="music" hidden>
-          <h2>Music</h2>
-          <ul class="tracks"></ul>
         </section>
 
         <section id="writing" hidden>
@@ -129,10 +129,14 @@ sitemap: false
     <dialog id="photo" aria-label="Photo">
       <img alt="" />
       <div>
+        <h3 tabindex="-1" autofocus></h3>
+        <time></time>
         <p></p>
-        <button type="button" data-turn="-1" aria-label="The photo before">←</button>
-        <button type="button" data-turn="1" aria-label="The next photo">→</button>
-        <button type="button" data-close>Close</button>
+        <nav>
+          <button type="button" data-turn="-1" aria-label="The photo before">←</button>
+          <button type="button" data-turn="1" aria-label="The next photo">→</button>
+          <button type="button" data-close>Close</button>
+        </nav>
       </div>
     </dialog>
     <script defer src="{{ '/assets/js/beta.js' | relative_url }}"></script>

@@ -10,10 +10,11 @@
   };
 
   // ---------- the dots: 365 of them, the same ones on both sides ----------
+  const audio = new Audio();
   const cv = $("#dots");
   const g = cv.getContext("2d");
   const N = 365;
-  const dots = Array.from({ length: N }, () => ({ x: 0, y: 0, r: 0, c: [0, 0, 0] }));
+  const dots = Array.from({ length: N }, () => ({ x: 0, y: 0, r: 0, c: [0, 0, 0], light: 0.3 + Math.random() }));
   let W = 0;
   let H = 0;
   let seed = 7;
@@ -80,6 +81,14 @@
     ["🎧", "headphones"],
     ["✍️", "a hand writing"],
   ];
+  // While a song plays: tea and coffee for the one made of them, and headphones for the others
+  const CUPS = [
+    ["🍵", "a cup of tea"],
+    ["☕", "a cup of coffee"],
+  ];
+  let playing = null; // { title, beat }, where beat is how strong the bass is, 50 times a second
+  const subjects = () => (!playing ? PICTURES : /tea|coffee|trà|cà phê/i.test(playing.title) ? CUPS : [PICTURES[2]]);
+  const subject = () => subjects()[turn % subjects().length];
   const drawn = new Map();
   function picture(emoji) {
     if (drawn.has(emoji)) return drawn.get(emoji);
@@ -147,7 +156,7 @@
         points.slice(0, count).map((p) => [...place(level, p), [1.9, 2.4, 3][level] * (W < 340 ? 0.85 : 1), c])
       );
     }
-    const shape = picture(PICTURES[turn % PICTURES.length][0]);
+    const shape = picture(subject()[0]);
     if (!shape) return null;
     const size = Math.min(W * 0.8, H * 0.8);
     return shape.dots.map(([x, y, c]) => [W / 2 + x * size, H / 2 + y * size, Math.max(1.2, shape.r * size * 0.94), c]);
@@ -188,9 +197,7 @@
     else path = [];
     cv.setAttribute(
       "aria-label",
-      side === "work"
-        ? "A graph in three layers, and the path a vector search takes through it"
-        : `Dots in the shape of ${PICTURES[turn % PICTURES.length][1]}`
+      side === "work" ? "A graph in three layers, and the path a vector search takes through it" : `Dots in the shape of ${subject()[1]}`
     );
     run();
   }
@@ -234,10 +241,11 @@
       g.stroke();
     }
     g.globalAlpha = 1;
+    const bounce = !calm && side === "life" && playing ? playing.beat?.[Math.floor(audio.currentTime * 50)] ?? 0 : 0;
     for (const d of dots) {
       g.fillStyle = `rgb(${d.c.map(Math.round)})`;
       g.beginPath();
-      g.arc(d.x, d.y, Math.max(0, d.r), 0, 7);
+      g.arc(d.x, d.y - bounce * H * 0.05 * d.light, Math.max(0, d.r * (1 + bounce * 0.3)), 0, 7);
       g.fill();
     }
     const steps = Math.max(0, Math.min(path.length - 1, (now - began) / 130));
@@ -263,7 +271,7 @@
         g.fill();
       }
     }
-    return t < 1 || (side === "work" && steps < path.length - 1);
+    return t < 1 || (side === "work" ? steps < path.length - 1 : !calm && !!playing?.beat);
   }
   let visible = true;
   function run() {
@@ -434,7 +442,14 @@
           turnTo(i);
           $("#photo").showModal();
         };
-        cols[c].append(make("div", {}, b, make("p", {}, p.place || "", make("small", { textContent: month(p.month) }))));
+        cols[c].append(
+          make(
+            "div",
+            {},
+            b,
+            make("p", {}, p.place || "", make("small", { textContent: month(p.month) }), ...(p.note ? [make("span", { textContent: p.note })] : []))
+          )
+        );
         seen.observe(b);
       });
       wall.replaceChildren(...cols);
@@ -453,7 +468,9 @@
     at = (i + shown.length) % shown.length;
     const p = shown[at];
     const img = $("img", box);
-    $("p", box).textContent = [p.place, month(p.month)].filter(Boolean).join(", ");
+    $("h3", box).textContent = p.place || "";
+    $("time", box).textContent = month(p.month);
+    $("p", box).textContent = p.note || "";
     img.alt = p.place || "";
     img.removeAttribute("src");
     let full = false;
@@ -483,7 +500,23 @@
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turnTo(at + (dx < 0 ? 1 : -1));
   });
 
-  const audio = new Audio();
+  // How strong the bass is through a song, from 0 to 1, 50 times a second. The sound itself is not changed.
+  async function bass(blob) {
+    const heard = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(await blob.arrayBuffer());
+    const wave = heard.getChannelData(0);
+    const step = heard.sampleRate / 50;
+    const beat = new Float32Array(Math.ceil(wave.length / step));
+    const keep = 1 - Math.exp((-2 * Math.PI * 110) / heard.sampleRate);
+    let low = 0;
+    for (let i = 0; i < wave.length; i++) {
+      low += (wave[i] - low) * keep;
+      const at = Math.floor(i / step);
+      if (Math.abs(low) > beat[at]) beat[at] = Math.abs(low);
+    }
+    const top = beat.slice().sort()[Math.floor(beat.length * 0.97)] || 1;
+    let fall = 0;
+    return beat.map((v) => (fall = Math.max(Math.min(1, v / top) ** 2, fall * 0.82)));
+  }
   const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
   function songs(all) {
     const list = $(".tracks");
@@ -492,7 +525,17 @@
     let now = -1;
     let asked = 0;
     let awake = false;
+    const beats = new Map();
     const real = () => audio.src && !audio.src.startsWith("data:");
+    // The dots follow the song that is playing
+    const dance = () => {
+      const s = real() && !audio.paused ? all[now] : null;
+      if ((s?.id ?? null) === (playing?.id ?? null)) return;
+      playing = s && { id: s.id, title: s.title, beat: beats.get(s.id) };
+      turn = 0;
+      if (side === "life" && W) arrange();
+      wait();
+    };
     const paint = () =>
       [...list.children].forEach((li, i) => {
         const b = li.firstChild;
@@ -518,7 +561,17 @@
         if (!files.has(s.id)) {
           const parts = await Promise.all(Array.from({ length: s.parts }, (_, k) => field(`${s.id}-${k}`, "data")));
           if (parts.includes(null)) throw new Error("NONE");
-          files.set(s.id, URL.createObjectURL(new Blob(parts.map(bytes), { type: s.mime || "audio/mpeg" })));
+          const blob = new Blob(parts.map(bytes), { type: s.mime || "audio/mpeg" });
+          files.set(s.id, URL.createObjectURL(blob));
+          if (!calm)
+            bass(blob).then(
+              (beat) => {
+                beats.set(s.id, beat);
+                if (playing?.id === s.id) playing.beat = beat;
+                run();
+              },
+              () => {} // then the dots stay still
+            );
         }
         if (mine === asked) {
           audio.src = files.get(s.id);
@@ -533,16 +586,22 @@
     list.replaceChildren(
       ...all.map((s, i) => {
         const long = s.seconds ? `${Math.floor(s.seconds / 60)}:${String(s.seconds % 60).padStart(2, "0")}` : "";
-        const b = make("button", { type: "button" }, make("span", { textContent: s.title }), make("time", { textContent: long }));
+        const b = make("button", { type: "button" }, make("b", { textContent: s.title }), make("i"), make("time", { textContent: long }));
         b.onclick = () => {
           if (i !== now || !real()) play(i);
           else if (audio.paused) audio.play().catch(() => {});
           else audio.pause();
         };
-        return make("li", {}, b);
+        const li = make("li", {}, b);
+        if (s.note) li.append(make("p", { textContent: s.note }));
+        if (s.made) li.append(make("p", { className: "made", textContent: s.made.split("\n").join(", ") }));
+        return li;
       })
     );
-    audio.onplay = audio.onpause = paint;
+    audio.onplay = audio.onpause = () => {
+      paint();
+      dance();
+    };
     audio.onended = () => real() && play(now + 1);
     audio.ontimeupdate = () =>
       real() && audio.duration && list.children[now]?.firstChild.style.setProperty("--played", audio.currentTime / audio.duration);
