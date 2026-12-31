@@ -667,25 +667,60 @@
     });
     new ResizeObserver(where).observe(slider);
 
+    // Some browsers can play an MP3 while the rest of it is still on its way
+    const Media = window.ManagedMediaSource || window.MediaSource;
+    const flows = (s) => s.mime === "audio/mpeg" && s.parts <= 12 && !!Media?.isTypeSupported(s.mime);
+    const once = (el, name) =>
+      new Promise((yes, no) => (el.addEventListener(name, yes, { once: true }), el.addEventListener("error", no, { once: true })));
+    async function flow(s, parts, mine) {
+      const media = new Media();
+      audio.disableRemotePlayback = true; // Safari asks for this
+      audio.src = URL.createObjectURL(media);
+      audio.play().catch(() => {});
+      await once(media, "sourceopen");
+      URL.revokeObjectURL(audio.src);
+      const buffer = media.addSourceBuffer(s.mime);
+      media.duration = s.seconds;
+      for (const part of parts) {
+        const data = await part;
+        if (mine !== asked) return;
+        buffer.appendBuffer(data);
+        await once(buffer, "updateend");
+      }
+      if (media.readyState === "open") media.endOfStream();
+    }
     async function play(i) {
       const s = all[(now = i % all.length)];
       const mine = ++asked;
       const b = list.children[now].firstChild;
+      for (const other of list.children) other.firstChild.classList.remove("wait");
       b.after(deck);
-      if (awake) audio.pause();
-      else {
-        // A phone lets only a tap start sound, and the song takes a moment to arrive
-        awake = true;
-        audio.src = SILENCE;
-        audio.play().catch(() => {});
-      }
-      paint();
       b.classList.add("wait");
+      audio.pause();
       try {
-        if (!files.has(s.id)) {
-          const parts = await Promise.all(Array.from({ length: s.parts }, (_, k) => field(`${s.id}-${k}`, "data")));
-          if (parts.includes(null)) throw new Error("NONE");
-          const blob = new Blob(parts.map(bytes), { type: s.mime || "audio/mpeg" });
+        if (files.has(s.id)) {
+          audio.src = files.get(s.id);
+          await audio.play();
+        } else {
+          // Two pieces at a time, the first ones first
+          const parts = [];
+          for (let k = 0; k < s.parts; k++) {
+            const get = () => (mine === asked ? field(`${s.id}-${k}`, "data") : null);
+            parts[k] = (k < 2 ? Promise.resolve() : parts[k - 2]).then(get).then((text) => {
+              if (!text) throw new Error("NONE");
+              return bytes(text);
+            });
+            parts[k].catch(() => {});
+          }
+          if (flows(s)) flow(s, parts, mine).catch(() => {});
+          else if (!awake) {
+            // A phone lets only a tap start sound, and the song takes a moment to arrive
+            audio.src = SILENCE;
+            audio.play().catch(() => {});
+          }
+          awake = true;
+          paint();
+          const blob = new Blob(await Promise.all(parts), { type: s.mime || "audio/mpeg" });
           files.set(s.id, URL.createObjectURL(blob));
           listen(blob).then(
             (found) => {
@@ -696,15 +731,20 @@
             },
             () => {} // then the dots stay still
           );
+          if (mine === asked && !flows(s)) {
+            audio.src = files.get(s.id);
+            await audio.play();
+          }
         }
-        if (mine === asked) {
-          audio.src = files.get(s.id);
-          await audio.play();
+      } catch {
+        if (mine === asked && !files.has(s.id)) {
+          audio.pause();
+          audio.removeAttribute("src"); // the next tap tries again
         }
-      } catch {}
+      }
+      if (mine !== asked) return;
       b.classList.remove("wait");
-      if (mine === asked && "mediaSession" in navigator)
-        navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: "Lam Nguyen" });
+      if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: "Lam Nguyen" });
       paint();
       where();
     }
@@ -740,6 +780,18 @@
     audio.onplay = audio.onpause = () => {
       paint();
       dance();
+    };
+    audio.onplaying = () => real() && list.children[now].firstChild.classList.remove("wait");
+    audio.onwaiting = () => {
+      const whole = files.get(all[now]?.id);
+      if (!real()) return;
+      if (!whole || audio.src === whole) return list.children[now].firstChild.classList.add("wait");
+      // It has all arrived by now, so go on from the whole song
+      const t = audio.currentTime;
+      const go = !audio.paused;
+      audio.src = whole;
+      audio.currentTime = t;
+      if (go) audio.play().catch(() => {});
     };
     audio.onended = () => real() && all.length > 1 && play(now + 1);
     audio.ontimeupdate = audio.onseeked = () => real() && where();
