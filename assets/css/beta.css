@@ -1,0 +1,392 @@
+/* The beta homepage (/beta/): one page with two sides, work and life. It builds on site.css. */
+
+:root {
+  --paper: #ffffff;
+  --dot: #b9b9c1;
+  --line: rgba(24, 24, 27, 0.09);
+}
+
+[data-side="life"] {
+  --paper: #fbf8f3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #09090b;
+    --dot: #55555e;
+    --line: rgba(255, 255, 255, 0.09);
+  }
+
+  [data-side="life"] {
+    --paper: #1c1916;
+  }
+}
+
+.beta {
+  background: var(--paper);
+  transition: background 0.6s;
+}
+
+html[data-side="work"] body [data-side="life"],
+html[data-side="life"] body [data-side="work"] {
+  display: none;
+}
+
+.beta [data-side] {
+  animation: arrive 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.beta .masthead {
+  margin-bottom: 0;
+}
+
+.sides {
+  display: flex;
+  gap: 1.4rem;
+  font-size: 1.1rem;
+}
+
+.sides a {
+  padding: 0.35rem 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.sides a:hover {
+  color: var(--text);
+}
+
+.sides [aria-current] {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 6px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  align-items: center;
+  margin: 1.5rem 0 2.5rem;
+}
+
+.hero .tagline {
+  margin: 0;
+}
+
+#dots {
+  display: block;
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  height: 340px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.beta section {
+  margin: 0 0 3rem;
+}
+
+.beta h2 {
+  margin: 0 0 1.1rem;
+}
+
+.beta .notable > li {
+  margin-bottom: 0.7rem;
+}
+
+.beta .notable p {
+  text-wrap: balance;
+}
+
+.beta .more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.3rem;
+}
+
+.beta .topic {
+  color: var(--muted);
+}
+
+.beta .contact {
+  margin-top: 4rem;
+}
+
+.beta button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.beta :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* Photos: wider than the text */
+#photos {
+  position: relative;
+  left: 50%;
+  width: max(100%, min(1080px, 100vw - 3rem));
+  transform: translateX(-50%);
+}
+
+#photos .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+}
+
+.kinds {
+  display: flex;
+  gap: 1.1rem;
+}
+
+.kinds button {
+  min-height: 2.75rem;
+  color: var(--muted);
+}
+
+.kinds button:hover,
+.kinds [aria-pressed="true"] {
+  color: var(--text);
+}
+
+.kinds [aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.wall {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.wall > div {
+  display: grid;
+  flex: 1;
+  gap: 1.75rem;
+  min-width: 0;
+}
+
+.wall button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.wall img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition:
+    opacity 0.7s,
+    transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.wall img.on {
+  opacity: 1;
+}
+
+.wall button:hover img {
+  transform: scale(1.02);
+}
+
+.wall p {
+  margin: 0.55rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.wall small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+#photo {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 1.5rem;
+  border: 0;
+  background: var(--paper);
+  color: var(--text);
+}
+
+#photo[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+
+#photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#photo div {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+#photo p {
+  flex: 1;
+  margin: 0;
+}
+
+#photo button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  text-align: center;
+}
+
+/* Music */
+.tracks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tracks button {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: 3.25rem;
+  border-bottom: 1px solid var(--rule);
+  background: linear-gradient(var(--text), var(--text)) left bottom / calc(var(--played, 0) * 100%) 1px no-repeat;
+}
+
+.tracks button::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border: solid transparent;
+  border-width: 5.5px 0 5.5px 9px;
+  border-left-color: var(--faint);
+}
+
+.tracks button:hover::before {
+  border-left-color: var(--text);
+}
+
+.tracks .on::before {
+  width: 9px;
+  height: 11px;
+  border: solid var(--text);
+  border-width: 0 3px;
+}
+
+.tracks .wait {
+  opacity: 0.55;
+}
+
+.tracks time {
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Writing */
+.pages summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--rule);
+  list-style: none;
+  cursor: pointer;
+}
+
+.pages summary::-webkit-details-marker {
+  display: none;
+}
+
+.pages summary b {
+  font: 400 1.45rem/1.25 var(--serif);
+}
+
+.pages summary:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.pages small {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.pages .text {
+  padding: 1.5rem 0 2.5rem;
+}
+
+.pages .text p {
+  margin: 0 0 0.9em;
+  font: 400 1.22rem/1.62 var(--serif);
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 600px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 0.5rem;
+  }
+
+  #dots {
+    grid-column: 1;
+    grid-row: 2;
+    height: 250px;
+    margin-top: 0.75rem;
+  }
+
+  .hero .tagline {
+    margin-top: 1rem;
+  }
+
+  .beta .notable > li {
+    margin-bottom: 1.1rem;
+  }
+
+  .wall {
+    gap: 0.85rem;
+  }
+
+  #photo {
+    padding: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beta,
+  .beta [data-side],
+  .wall img {
+    transition: none;
+    animation: none;
+  }
+}

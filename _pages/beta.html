@@ -1,0 +1,140 @@
+---
+layout: null
+title: Beta
+permalink: /beta/
+sitemap: false
+---
+
+<!doctype html>
+<html lang="{{ site.lang | default: 'en' }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ site.title }}</title>
+    <meta name="description" content="{{ site.description | strip }}" />
+    <meta name="robots" content="noindex" />
+    <!-- What Lam chose to show, from the board at /vision/. Only these copies are public. -->
+    <meta name="shelf" content="https://firestore.googleapis.com/v1/projects/lamng3-vision/databases/(default)/documents/public/" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400&display=swap" />
+    <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}" />
+    <link rel="stylesheet" href="{{ '/assets/css/beta.css' | relative_url }}" />
+    <script>
+      // Before anything is drawn, so the right side shows from the start
+      document.documentElement.dataset.side = location.hash === "#life" ? "life" : "work";
+    </script>
+  </head>
+  <body class="beta">
+    <main>
+      <header class="masthead">
+        <a class="name" href="{{ '/beta/' | relative_url }}">Lam Nguyen</a>
+        <nav class="sides" aria-label="Sides">
+          <a href="#work">work</a>
+          <a href="#life">life</a>
+        </nav>
+      </header>
+
+      <div class="hero">
+        <p class="tagline" data-side="work">
+          <span class="joiner">is a </span><span>researcher</span><span class="joiner">,</span><br />
+          <span>software engineer</span><span class="joiner">, and</span><br />
+          <span>problem solver</span><span class="joiner">.</span>
+        </p>
+        <p class="tagline" data-side="life">
+          <span class="joiner">loves </span><span>good food</span><span class="joiner">,</span><br />
+          <span>good scenes</span><span class="joiner">, </span><span>music</span><span class="joiner">,</span><br />
+          <span class="joiner">and </span><span>writing</span><span class="joiner">.</span>
+        </p>
+        <canvas id="dots" role="img"></canvas>
+      </div>
+
+      <div data-side="work">
+        <section class="intro">
+          <p><strong>I build semantic data infrastructure for trustworthy AI agents.</strong></p>
+          <p>
+            I am a Member of Technical Staff at the Center for Materials Data Science, working on vector search and research computing, and a Software
+            Engineer at Microsoft, working on agentic security.
+          </p>
+        </section>
+
+        <section>
+          <h2>Notable work</h2>
+          <ul class="notable">
+            {% for p in site.data.projects %} {% if p.notable %} {%- assign href = p.links[0].url -%} {%- unless href contains '://' -%}{%- assign
+            href = href | relative_url -%}{%- endunless -%}
+            <li>
+              <a class="notable-name" href="{{ href }}">{{ p.title }}<span class="arrow" aria-hidden="true">↗</span></a>
+              <p>{{ p.blurb }}</p>
+            </li>
+            {% endif %} {% endfor %}
+          </ul>
+        </section>
+
+        <section>
+          <h2>Recent notes</h2>
+          <ul class="notable">
+            {% assign recent = site.data.recent | sort: 'date' | reverse %} {% for r in recent limit: 3 %}
+            <li>
+              <span class="topic">{{ r.topic }}</span>
+              <p><a href="{{ r.url | relative_url }}">{{ r.title }}</a></p>
+            </li>
+            {% endfor %}
+          </ul>
+        </section>
+
+        <p class="more">
+          <a href="{{ '/projects/' | relative_url }}">Projects</a>
+          <a href="{{ '/blog/' | relative_url }}">Algorithms</a>
+          <a href="{{ '/notes/' | relative_url }}">Notes</a>
+          <a href="{{ '/publications/' | relative_url }}">Publications</a>
+          <a href="{{ '/resume/' | relative_url }}">Resume</a>
+          <a href="{{ '/' | relative_url }}">The&nbsp;full&nbsp;page</a>
+        </p>
+      </div>
+
+      <div data-side="life">
+        <section class="intro">
+          <p>Writing, music, and photos are a part of me, different from my professional&nbsp;life.</p>
+          <p id="soon" hidden>The first ones are coming&nbsp;soon.</p>
+        </section>
+
+        <section id="photos" hidden>
+          <div class="head">
+            <h2>Photos</h2>
+            <div class="kinds" role="group" aria-label="Which photos"></div>
+          </div>
+          <div class="wall"></div>
+        </section>
+
+        <section id="music" hidden>
+          <h2>Music</h2>
+          <ul class="tracks"></ul>
+        </section>
+
+        <section id="writing" hidden>
+          <h2>Writing</h2>
+          <div class="pages"></div>
+        </section>
+      </div>
+
+      <footer class="contact">
+        <div><span>GitHub</span><a href="https://github.com/lamng3">@lamng3</a></div>
+        <div><span>Scholar</span><a href="https://scholar.google.com/citations?user=ws80Q0IAAAAJ">Lam Nguyen</a></div>
+        <div><span>LeetCode</span><a href="https://leetcode.com/u/lamng3/">@lamng3</a></div>
+        <div><span>Email</span><a href="mailto:lamng3.work@gmail.com">lamng3.work@gmail.com</a></div>
+      </footer>
+    </main>
+
+    <dialog id="photo" aria-label="Photo">
+      <img alt="" />
+      <div>
+        <p></p>
+        <button type="button" data-turn="-1" aria-label="The photo before">←</button>
+        <button type="button" data-turn="1" aria-label="The next photo">→</button>
+        <button type="button" data-close>Close</button>
+      </div>
+    </dialog>
+    <script defer src="{{ '/assets/js/beta.js' | relative_url }}"></script>
+  </body>
+</html>
