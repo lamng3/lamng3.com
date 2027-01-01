@@ -150,7 +150,6 @@
   let moved = -1e9;
   let side = "";
   const MORPH = 2200; // from one picture to the next
-  const RED = "rgb(200, 72, 50)";
   const SIZE = 1.85; // how many pixels one step is on the page of a drawing
   const LINE = 1.25; // how wide its lines are
   const color = (name) => {
@@ -192,6 +191,7 @@
     const [x, y, r] = places[turn % places.length];
     red.to = { ...place(x, y), r };
     red.from = red.r ? { x: red.x, y: red.y, r: red.r } : { x: red.to.x, y: red.to.y + 40, r: 0 };
+    red.c = `rgb(${color("--sun")})`;
     red.began = calm ? -1e9 : performance.now();
     run();
   }
@@ -270,7 +270,7 @@
     g.globalAlpha = 1;
     const k = (now - red.began) / 2000;
     if (red.to) for (const key of ["x", "y", "r"]) red[key] = red.from[key] + (red.to[key] - red.from[key]) * ease(k);
-    g.fillStyle = RED;
+    g.fillStyle = red.c;
     g.beginPath();
     g.arc(red.x, red.y - bounce * H * 0.015, red.r * (1 + bounce * 0.4), 0, 7);
     g.fill();
@@ -418,12 +418,7 @@
   function photos(all) {
     const section = $("#photos");
     const room = $(".albums", section);
-    const back = $(".back", section);
-    try {
-      $(".edit", section).hidden = !localStorage.getItem("board-here"); // only where Lam has opened the board
-    } catch {
-      // a browser that blocks storage shows no link
-    }
+    const back = make("button", { type: "button", className: "back", textContent: "← All albums" });
     section.hidden = !all.length;
     const seen = new IntersectionObserver(
       (list) =>
@@ -458,7 +453,6 @@
       const has = Object.keys(KINDS).filter((k) => list.some((p) => p.kind === k));
       if (open === null || has.length < 2) only = "";
       shown = list.filter((p, i) => !only || p.kind === only || (open !== null && !i)); // an album always starts with its cover
-      back.hidden = open === null;
       $("h2", section).hidden = open !== null;
       const kinds = make(
         "div",
@@ -491,7 +485,7 @@
           : inside(list, has.length > 1 ? [kinds] : []))
       );
     };
-    // A closed album: its cover, on two sheets of paper
+    // A closed album: its cover
     const cover = (name) => {
       const list = albums.get(name);
       const sheet = make("span", {}, make("img", { alt: "" }));
@@ -507,7 +501,7 @@
         turn(name);
       };
       const count = `${list.length} photo${list.length === 1 ? "" : "s"}`;
-      return make("div", {}, b, make("h3", { textContent: name }), make("small", { textContent: `${count}, ${when(list)}` }));
+      return make("div", {}, b, make("h3", { textContent: name }), make("small", {}, make("span", { textContent: `${count}, ` }), when(list)));
     };
     const coverOf = (name) => $(`.pile[data-album="${CSS.escape(name)}"] span`, room);
     const turn = (name) => {
@@ -518,14 +512,14 @@
       if (own) music.open(own); // this runs from a tap, so the browser lets it start
       else music.close();
       if (box.open) box.close();
-      const end = () => (open === null ? coverOf(was) : $(".lead button", room));
+      const end = () => (open === null ? coverOf(was) : $(".book button", room));
       const change = async () => {
         lay();
         if (open !== null) section.scrollIntoView();
         else scrollTo(0, spot);
         await fill(end()).catch(() => {});
       };
-      grow(was === null ? coverOf(open) : $(".lead button", room), change, end);
+      grow(was === null ? coverOf(open) : $(".book button", room), change, end);
     };
     back.onclick = () => (history.state?.album ? history.back() : turn(null));
     addEventListener("popstate", (e) => (e.state?.album ?? null) !== open && turn(e.state?.album ?? null));
@@ -538,18 +532,14 @@
       return [
         make(
           "div",
-          { className: "lead" },
-          figure(list[0], same),
-          make(
-            "div",
-            {},
-            make("h3", { className: "name", textContent: open }),
-            make("small", { textContent: line }),
-            ...(ownSong(song) ? [music.row(ownSong(song))] : song ? [tune(song)] : []),
-            ...kinds
-          )
+          { className: "label" },
+          back,
+          make("h3", { textContent: open }),
+          make("small", { textContent: line }),
+          ...(ownSong(song) ? [music.row(ownSong(song))] : song ? [tune(song)] : []),
+          ...kinds
         ),
-        wall(shown.slice(1), same),
+        make("div", { className: "book" }, figure(list[0], same), wall(shown.slice(1), same)),
       ];
     };
     // The song of an album is one of this page's songs ("song:" and its id), which starts when the album is opened,
@@ -691,10 +681,11 @@
     }
     const top = beat.slice().sort()[Math.floor(beat.length * 0.97)] || 1;
     let fall = 0;
-    const order = parts.slice().sort();
+    const soft = parts.map((_, i) => parts.slice(Math.max(0, i - 2), i + 3).reduce((a, b) => a + b) / 5);
+    const order = soft.slice().sort();
     return {
       beat: beat.map((v) => (fall = Math.max(Math.min(1, v / top) ** 2, fall * 0.82))),
-      loud: parts.map((v) => order.indexOf(v) / 200), // against the other parts of the same song
+      loud: soft.map((v) => (order.indexOf(v) / 200) ** 1.6), // against the other parts of the same song
     };
   }
   const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
@@ -728,7 +719,7 @@
           other.setAttribute("aria-label", b.getAttribute("aria-label"));
         }
       });
-    // Below the song that was chosen: its loudness in dots, to drag or tap, and ten seconds back or forward
+    // Below the song that was chosen: a line that waves where it is loud, to drag or tap, and ten seconds back or forward
     const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
     const wave = make("canvas");
     const slider = make("div", { className: "wave", tabIndex: 0 }, wave);
@@ -768,18 +759,39 @@
       pen.setTransform(dpr, 0, 0, dpr, 0, 0);
       pen.clearRect(0, 0, w, h);
       const loud = heard.get(all[now].id)?.loud;
-      const count = Math.floor(w / 7);
-      const [before, after] = [color("--text"), color("--dot")];
-      for (let i = 0; i < count; i++) {
-        const v = loud ? loud[Math.floor((i / count) * loud.length)] : 0;
-        const rows = 1 + 2 * Math.round(v ** 1.4 * 3); // 1, 3, 5, or 7 dots
-        pen.fillStyle = `rgb(${long() && (i + 0.5) / count < t / long() ? before : after})`;
-        for (let k = 0; k < rows; k++) {
-          pen.beginPath();
-          pen.arc(3.5 + i * 7, h / 2 + (k - (rows - 1) / 2) * 7, 2.3, 0, 7);
-          pen.fill();
-        }
+      const at = long() ? Math.max(5, Math.min(w - 5, (t / long()) * w)) : 5;
+      const line = new Path2D();
+      line.moveTo(0, h / 2);
+      for (let x = 1; x <= w; x++) {
+        const [k, part] = [Math.floor((x / w) * 198), ((x / w) * 198) % 1];
+        const high = loud ? loud[k] + (loud[k + 1] - loud[k]) * part : 0;
+        line.lineTo(x, h / 2 + Math.sin(x / 2.3) * high * risen * (h / 2 - 4));
       }
+      pen.lineWidth = LINE;
+      pen.lineJoin = "round";
+      // What has been played is dark, and the red dot is at its end
+      for (const [name, from, to] of [
+        ["--text", 0, at],
+        ["--dot", at, w],
+      ]) {
+        pen.save();
+        pen.beginPath();
+        pen.rect(from, 0, to - from, h);
+        pen.clip();
+        pen.strokeStyle = `rgb(${color(name)})`;
+        pen.stroke(line);
+        pen.restore();
+      }
+      pen.fillStyle = `rgb(${color("--sun")})`;
+      pen.beginPath();
+      pen.arc(at, h / 2, 5, 0, 7);
+      pen.fill();
+    }
+    let risen = 0; // the line is still at first, and its waves rise once the song has been heard
+    function rise() {
+      risen = calm ? 1 : Math.min(1, risen + 0.02);
+      where();
+      if (risen < 1) requestAnimationFrame(rise);
     }
     let held = false;
     const under = (e) => {
@@ -860,7 +872,8 @@
             (found) => {
               heard.set(s.id, found);
               if (playing?.id === s.id) playing.beat = found.beat;
-              where();
+              risen = 0;
+              rise();
               run();
             },
             () => {} // then the dots stay still
@@ -922,7 +935,6 @@
           "button",
           { type: "button" },
           make("b", { textContent: s.title }),
-          make("i"),
           make("time", { textContent: s.seconds ? clock(s.seconds) : "" })
         );
         b.onclick = () => {

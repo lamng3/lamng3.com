@@ -2,13 +2,13 @@
 
 :root {
   --paper: #ffffff;
+  --sun: #c84832;
   --dot: #b9b9c1;
   --line: rgba(24, 24, 27, 0.09);
 }
 
 [data-side="life"] {
   --paper: #fbf8f3;
-  --sheet: #ddd6ca;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,7 +20,6 @@
 
   [data-side="life"] {
     --paper: #1c1916;
-    --sheet: #413b34;
   }
 }
 
@@ -69,6 +68,7 @@ html[data-side="life"] body [data-side="work"] {
   color: var(--text);
   text-decoration: underline;
   text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
   text-underline-offset: 6px;
 }
 
@@ -92,30 +92,157 @@ html[data-side="life"] body [data-side="work"] {
   height: 280px;
 }
 
+/* One grid for the whole page: names on the left, what they hold on the right, and a thin line above each section */
 .home section {
-  margin: 0 0 3rem;
+  margin: 0 0 3.5rem;
+}
+
+.home section:not(.intro, [hidden]) {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  align-items: baseline;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
 }
 
 .home h2 {
-  margin: 0 0 1.1rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.65;
 }
 
-.home .notable > li {
-  margin-bottom: 0.7rem;
+/* Everything in a list is the same row: a title, a quiet detail on the right, and a thin line between two */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.home .notable p {
-  text-wrap: balance;
+.intro .rows {
+  border-top: 1px solid var(--line);
+}
+
+.rows > * {
+  position: relative;
+}
+
+.rows > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.rows:not(.tracks) > li,
+.pages summary,
+.tracks button:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.1rem 1.5rem;
+  padding: 0.75rem 0;
+  font-size: 1rem;
+}
+
+.home section:not(.intro) .rows > :first-child:not(details, .tracks > li),
+.home section:not(.intro) .rows > :first-child > :is(summary, button) {
+  padding-top: 0;
+}
+
+.rows.pairs > li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0.1rem 0;
+}
+
+.intro .pairs > li {
+  grid-template-columns: 10rem minmax(0, 1fr);
+}
+
+.rows strong {
+  font-weight: 500;
+}
+
+.rows strong,
+.rows b {
+  color: var(--text);
+}
+
+.rows > li > a {
+  text-decoration: none;
+}
+
+/* The whole row leads to the page */
+.rows > li > a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rows small,
+.rows time {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rows b,
+.albums h3,
+.tune > button:first-child,
+#photo h3 {
+  font: 400 1.45rem/1.25 var(--serif);
+}
+
+/* The red dot marks where the reader is: the row or the album under the mouse, and the text that is open */
+.rows > li:has(> a)::after,
+.pages summary::after,
+.covers h3::after {
+  content: "";
+  position: absolute;
+  bottom: 1.4rem;
+  left: -1.15rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sun);
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+}
+
+.covers h3::after {
+  bottom: calc(50% - 3.5px);
+}
+
+.pages [open] > summary::after,
+.rows > li:has(> a:focus-visible)::after {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .rows > li:hover::after,
+  .pages summary:hover::after,
+  .covers > div:hover h3::after {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .home .more {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem 1.3rem;
+  font-size: 1rem;
 }
 
-.home .topic {
-  color: var(--muted);
+.home .more a {
+  text-decoration: none;
+}
+
+.home .more a:hover {
+  text-decoration: underline;
 }
 
 .home .contact {
@@ -137,17 +264,37 @@ html[data-side="life"] body [data-side="work"] {
   outline-offset: 3px;
 }
 
-/* Photos: an open album is wider than the text */
-#photos.open {
-  width: max(100%, min(1080px, 100vw - 3rem));
-  margin-left: calc((100% - max(100%, min(1080px, 100vw - 3rem))) / 2);
+/* Photos: an open album is wider than the page. Its name and its song stay on the left, beside its photos. */
+#photos {
+  align-items: start;
+  scroll-margin-top: 1rem;
 }
 
-#photos .head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 1.5rem;
+.home #photos.open {
+  grid-template-columns: minmax(0, 1fr);
+  width: max(100%, min(1080px, 100vw - 3rem));
+  margin-left: calc((100% - max(100%, min(1080px, 100vw - 3rem))) / 2);
+  padding-top: 2rem;
+}
+
+.open .albums {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0 2.5rem;
+}
+
+.label {
+  position: sticky;
+  top: 2rem;
+}
+
+.label .back + h3 {
+  margin-top: 1.5rem;
+}
+
+.label .tune > button:first-child {
+  font-size: 1.2rem;
 }
 
 .kinds {
@@ -170,66 +317,34 @@ html[data-side="life"] body [data-side="work"] {
   text-underline-offset: 6px;
 }
 
-/* Albums: each one is its cover, on two sheets of paper, and opens to show all of its photos */
+/* Albums: each one is its cover, and opens to show all of its photos */
 .covers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3.5rem 2rem;
-  padding-top: 1.5rem;
+  gap: 2.5rem 1.5rem;
+  padding-top: 0.35rem;
 }
 
 .pile {
   display: block;
-  position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
 }
 
 .pile span {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
+  display: block;
+  height: 100%;
   overflow: hidden;
-}
-
-.pile::before,
-.pile::after {
-  content: "";
-  position: absolute;
-  inset: 0 2.5% auto;
-  height: 50%;
-  background: var(--sheet);
-  transform: translateY(-7px);
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.pile::before {
-  inset-inline: 5%;
-  opacity: 0.5;
-  transform: translateY(-14px);
-}
-
-.pile:hover::before {
-  transform: translateY(-22px);
-}
-
-.pile:hover::after {
-  transform: translateY(-11px);
 }
 
 .albums h3 {
   margin: 0;
-  font: 400 1.6rem/1.2 var(--serif);
-}
-
-.albums h3.name {
-  font-size: clamp(2.1rem, 4vw, 3rem);
-  line-height: 1.08;
-  letter-spacing: -0.015em;
 }
 
 .albums .pile + h3 {
-  margin-top: 1rem;
+  position: relative;
+  margin-top: 0.8rem;
+  font-size: 1.3rem;
 }
 
 .albums .covers + h3 {
@@ -241,76 +356,60 @@ html[data-side="life"] body [data-side="work"] {
   text-wrap: balance;
 }
 
-.lead small,
+.label small,
 .covers small {
   display: block;
-  margin-top: 0.3rem;
+  margin-top: 0.2rem;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
-/* An open album starts with its cover, and its name beside it */
-.lead {
-  display: flex;
-  align-items: flex-end;
-  gap: 3rem;
-  margin-top: 0.5rem;
-}
-
-.lead > .figure {
-  flex: none;
-  width: min(62%, 78vh * var(--ratio));
-}
-
-.lead > :last-child {
-  flex: 1;
-  min-width: 0;
-}
-
-.lead .name + small {
-  margin-top: 0.75rem;
-}
-
-.lead .tune {
-  margin-top: 1.5rem;
-}
-
-.lead .kinds {
-  margin-top: 0.25rem;
+/* An open album starts with its cover */
+.book > .figure {
+  width: min(100%, 78vh * var(--ratio));
 }
 
 /* The song of an album */
 .tune {
-  margin-top: 0.75rem;
+  margin-top: 1.25rem;
 }
 
 .tune > button:first-child {
   display: inline-flex;
   align-items: baseline;
   min-height: 2.75rem;
-  font: 400 1.25rem/1.35 var(--serif);
-  text-align: left;
 }
 
+/* Play and pause, in thin lines. They stand in the margin, so that every title starts at the same edge. */
+.tracks button:first-child,
+.tune > button:first-child {
+  position: relative;
+  margin-left: -1.25rem;
+  padding-left: 1.25rem;
+}
+
+.tracks button:first-child::before,
 .tune > button:first-child::before {
   content: "";
-  flex: none;
-  margin-right: 0.75rem;
-  border: solid transparent;
-  border-width: 5.5px 0 5.5px 9px;
-  border-left-color: var(--faint);
+  position: absolute;
+  left: 0;
+  width: 11px;
+  height: 1.8rem;
+  background: var(--muted);
+  -webkit-mask: var(--sign) center / 11px 13px no-repeat;
+  mask: var(--sign) center / 11px 13px no-repeat;
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 13' fill='none' stroke='%23000' stroke-width='1.25' stroke-linejoin='round'%3E%3Cpath d='M1 1.2L10 6.5L1 11.8Z'/%3E%3C/svg%3E");
 }
 
+.tracks button:first-child:hover::before,
 .tune > button:first-child:hover::before {
-  border-left-color: var(--text);
+  background: var(--text);
 }
 
-.tune > button:first-child.on::before {
-  box-sizing: border-box;
-  width: 9px;
-  height: 11px;
-  border: solid var(--text);
-  border-width: 0 3px;
+.tracks .on:first-child::before,
+.tune > .on:first-child::before {
+  background: var(--text);
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 13' fill='none' stroke='%23000' stroke-width='1.25' stroke-linecap='round'%3E%3Cpath d='M3 1.5V11.5M8 1.5V11.5'/%3E%3C/svg%3E");
 }
 
 .tune iframe {
@@ -335,14 +434,12 @@ html[data-side="life"] body [data-side="work"] {
   color: var(--text);
 }
 
-.back,
-.edit {
-  min-height: 2.75rem;
+.home .back {
   color: var(--muted);
+  font-size: 0.92rem;
 }
 
-.back:hover,
-.edit:hover {
+.home .back:hover {
   color: var(--text);
 }
 
@@ -391,7 +488,8 @@ html[data-side="life"] body [data-side="work"] {
   opacity: 1;
 }
 
-.figure button:hover img {
+.figure button:hover img,
+.pile:hover img {
   transform: scale(1.015);
 }
 
@@ -411,7 +509,6 @@ html[data-side="life"] body [data-side="work"] {
   text-wrap: balance;
   margin-top: 0.1rem;
   color: var(--muted);
-  font: italic 400 1.1rem/1.35 var(--serif);
 }
 
 /* A photo that is opened grows into its new place */
@@ -464,7 +561,6 @@ html[data-side="life"] body [data-side="work"] {
 #photo h3 {
   outline: 0;
   margin: 0;
-  font: 400 1.6rem/1.2 var(--serif);
 }
 
 #photo time {
@@ -476,7 +572,6 @@ html[data-side="life"] body [data-side="work"] {
   max-height: 40vh;
   margin: 0.9rem 0 0;
   overflow: auto;
-  font: italic 400 1.25rem/1.4 var(--serif);
   text-wrap: balance;
 }
 
@@ -506,72 +601,37 @@ html[data-side="life"] body [data-side="work"] {
   min-height: 2.75rem;
 }
 
-/* Music, as a menu: the song, its length, and its key ingredients */
-.tracks {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Music: the song and its length, then a note and its key ingredients */
+.tracks > li {
+  padding-bottom: 1rem;
 }
 
-.tracks li {
-  margin-bottom: 2.25rem;
-}
-
-.tracks li > button {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 3.25rem;
-}
-
-.tracks b {
-  font: 400 1.6rem/1.2 var(--serif);
-}
-
-.tracks i {
-  flex: 1;
-  min-width: 1.5rem;
-  height: 0.7em;
-  margin: 0 0.75rem;
-  border-bottom: 2px dotted var(--faint);
+.tracks button:first-child {
+  width: calc(100% + 1.25rem);
+  padding-bottom: 0.25rem;
 }
 
 .tracks p {
-  margin: 0.5rem 0 0;
-}
-
-.tracks .made {
-  margin-top: 0.1rem;
+  margin: 0;
   color: var(--muted);
 }
 
-.tracks li > button::before {
-  content: "";
-  box-sizing: border-box;
-  flex: none;
-  margin-right: 0.9rem;
-  width: 0;
-  height: 0;
-  border: solid transparent;
-  border-width: 5.5px 0 5.5px 9px;
-  border-left-color: var(--faint);
+/* What Lam wrote about a song or a photo */
+.tracks p:not(.made),
+.figure span,
+#photo p {
+  font: italic 400 1.15rem/1.4 var(--serif);
 }
 
-.tracks li > button:hover::before {
-  border-left-color: var(--text);
+.tracks .made {
+  margin-top: 0.15rem;
+  font-size: 0.92rem;
 }
 
-.tracks li > .on::before {
-  width: 9px;
-  height: 11px;
-  border: solid var(--text);
-  border-width: 0 3px;
-}
-
-/* The dots of a song, to drag or tap */
+/* The line of a song, with the red dot at its place, to drag or tap */
 .wave {
   height: 3.5rem;
-  margin: 0.25rem 0;
+  margin: 0.25rem 0 0;
   cursor: pointer;
   touch-action: pan-y;
   user-select: none;
@@ -592,16 +652,17 @@ html[data-side="life"] body [data-side="work"] {
 .deck > div:last-child {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  font-size: 0.95rem;
+  gap: 1.25rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.92rem;
 }
 
 .deck time {
-  min-width: 2.5rem;
+  margin-right: auto;
 }
 
 .deck button {
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   color: var(--muted);
 }
 
@@ -613,20 +674,9 @@ html[data-side="life"] body [data-side="work"] {
   opacity: 0.55;
 }
 
-.tracks time {
-  color: var(--muted);
-  font-size: 0.92rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Writing */
+/* Writing: a text opens under its title, with its languages on the left, where the names are */
 .pages summary {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: 0.8rem 0;
-  border-bottom: 1px solid var(--rule);
+  position: relative;
   list-style: none;
   cursor: pointer;
 }
@@ -635,34 +685,35 @@ html[data-side="life"] body [data-side="work"] {
   display: none;
 }
 
-.pages summary b {
-  font: 400 1.45rem/1.25 var(--serif);
-}
-
-.pages summary:hover b {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-
-.pages small {
-  flex: none;
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-
 .pages .text {
-  padding: 1.5rem 0 2.5rem;
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  align-items: start;
+  margin-left: -10rem;
+  padding: 1.25rem 0 3rem;
 }
 
-.pages .text .kinds {
-  margin: -0.75rem 0 0.4rem;
+.pages .text > :last-child {
+  grid-column: 2;
+}
+
+.pages .kinds {
+  position: sticky;
+  top: 2rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin-top: -0.4rem;
 }
 
 .pages .text p {
-  margin: 0 0 0.9em;
-  font: 400 1.22rem/1.62 var(--serif);
+  margin: 0 0 1.1em;
+  font: 400 1.2rem/1.75 var(--serif);
   overflow-wrap: break-word;
+}
+
+.pages .text p:last-child {
+  margin: 0;
 }
 
 @media (max-width: 600px) {
@@ -683,32 +734,57 @@ html[data-side="life"] body [data-side="work"] {
     margin-top: 1rem;
   }
 
-  .home .notable > li {
-    margin-bottom: 1.1rem;
+  /* Room for the play sign and the red dot beside the titles */
+  .home main {
+    padding-inline: 1.5rem;
+  }
+
+  .home section:not(.intro, [hidden]),
+  .open .albums,
+  .rows.pairs > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home section {
+    margin-bottom: 3rem;
+  }
+
+  .home h2 {
+    margin-bottom: 1rem;
+  }
+
+  .covers small span {
+    display: none;
+  }
+
+  .label {
+    position: static;
+    margin-bottom: 1.75rem;
+  }
+
+  .label .back + h3 {
+    margin-top: 1rem;
+  }
+
+  .pages .text {
+    display: block;
+    margin-left: 0;
+    padding-top: 0;
+  }
+
+  .pages .kinds {
+    position: static;
+    flex-direction: row;
+    gap: 1.25rem;
+    margin: 0 0 0.5rem;
   }
 
   .covers {
-    gap: 2.5rem 1.25rem;
+    gap: 2.25rem 1rem;
   }
 
   .covers:has(> :only-child) {
     grid-template-columns: minmax(0, 18rem);
-  }
-
-  .covers h3 {
-    font-size: 1.35rem;
-  }
-
-  .lead {
-    display: block;
-  }
-
-  .lead > .figure {
-    width: auto;
-  }
-
-  .lead > :last-child {
-    margin-top: 2rem;
   }
 
   .wall {
@@ -722,10 +798,6 @@ html[data-side="life"] body [data-side="work"] {
 
   .figure p {
     margin-top: 0.55rem;
-  }
-
-  .figure span {
-    font-size: 1.05rem;
   }
 
   #photo {
@@ -746,8 +818,7 @@ html[data-side="life"] body [data-side="work"] {
 @media (prefers-reduced-motion: reduce) {
   .home,
   .home [data-side],
-  .pile::before,
-  .pile::after,
+  .rows ::after,
   .pile img,
   .figure img {
     transition: none;

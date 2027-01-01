@@ -56,23 +56,23 @@ permalink: /
             Engineer at Microsoft, working on agentic security.
           </p>
           <p>Like the universe, my research interests are expanding:</p>
-          <ul class="interests">
-            <li><strong>Vector search</strong>: graph-based indexing, hardware-aware algorithms, and graph theory.</li>
-            <li><strong>Algorithms</strong>: batch-dynamic graphs, online refinement, tree search, and bandits.</li>
-            <li><strong>Agentic memory</strong>: memory tiers, eviction policies, and dreaming engines.</li>
-            <li><strong>Semantic data</strong>: ontology matching, dynamic knowledge bases, and governance.</li>
-            <li><strong>AI for science</strong>: scientific agents and hypothesis validation.</li>
+          <ul class="rows pairs">
+            <li><strong>Vector search</strong><span>graph-based indexing, hardware-aware algorithms, and graph theory.</span></li>
+            <li><strong>Algorithms</strong><span>batch-dynamic graphs, online refinement, tree search, and bandits.</span></li>
+            <li><strong>Agentic memory</strong><span>memory tiers, eviction policies, and dreaming engines.</span></li>
+            <li><strong>Semantic data</strong><span>ontology matching, dynamic knowledge bases, and governance.</span></li>
+            <li><strong>AI for science</strong><span>scientific agents and hypothesis validation.</span></li>
           </ul>
         </section>
 
         <section>
           <h2>Notable work</h2>
-          <ul class="notable">
+          <ul class="rows pairs">
             {% for p in site.data.projects %} {% if p.notable %} {%- assign href = p.links[0].url -%} {%- unless href contains '://' -%}{%- assign
             href = href | relative_url -%}{%- endunless -%}
             <li>
               <a class="notable-name" href="{{ href }}">{{ p.title }}<span class="arrow" aria-hidden="true">↗</span></a>
-              <p>{{ p.blurb }}</p>
+              <span>{{ p.blurb }}</span>
             </li>
             {% endif %} {% endfor %}
           </ul>
@@ -80,11 +80,11 @@ permalink: /
 
         <section>
           <h2>Recent notes</h2>
-          <ul class="notable">
+          <ul class="rows">
             {% assign recent = site.data.recent | sort: 'date' | reverse %} {% for r in recent limit: 3 %}
             <li>
-              <span class="topic">{{ r.topic }}</span>
-              <p><a href="{{ r.url | relative_url }}">{{ r.title }}</a></p>
+              <a href="{{ r.url | relative_url }}">{{ r.title }}</a>
+              <small>{{ r.topic }}</small>
             </li>
             {% endfor %}
           </ul>
@@ -108,21 +108,17 @@ permalink: /
 
         <section id="music" hidden>
           <h2>Music</h2>
-          <ul class="tracks"></ul>
+          <ul class="rows tracks"></ul>
         </section>
 
         <section id="photos" hidden>
-          <div class="head">
-            <h2>Photos</h2>
-            <button type="button" class="back" hidden>← All albums</button>
-            <a class="edit" href="/vision/#photos" hidden>Edit</a>
-          </div>
+          <h2>Photos</h2>
           <div class="albums"></div>
         </section>
 
         <section id="writing" hidden>
           <h2>Writing</h2>
-          <div class="pages"></div>
+          <div class="rows pages"></div>
         </section>
       </div>
 
