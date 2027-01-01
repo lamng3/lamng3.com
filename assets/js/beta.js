@@ -448,17 +448,15 @@
   function photos(all) {
     const section = $("#photos");
     const room = $(".albums", section);
-    const kinds = $(".kinds", section);
+    const back = $(".back", section);
     section.hidden = !all.length;
-    const has = Object.keys(KINDS).filter((k) => all.some((p) => p.kind === k));
-    if (has.length > 1) kinds.replaceChildren(...has.map((k) => make("button", { type: "button", textContent: KINDS[k], value: k })));
     const seen = new IntersectionObserver(
       (list) =>
         list.forEach((e) => {
           if (!e.isIntersecting) return;
           seen.unobserve(e.target);
           const img = $("img", e.target);
-          image(e.target.value, "small").then(
+          image(e.target.dataset.id, "small").then(
             (url) => {
               img.onload = () => img.classList.add("on");
               img.src = url;
@@ -468,39 +466,100 @@
         }),
       { rootMargin: "300px" }
     );
+    const albums = new Map(); // photos that share an album name, the newest album first; "" holds those without one
+    for (const p of all) albums.set(p.album || "", [...(albums.get(p.album || "") || []), p]);
+    const names = [...albums.keys()].filter(Boolean);
+    const when = (list) => {
+      const months = list.map((p) => p.month).sort();
+      const [a, b] = [months[0], months.at(-1)];
+      return a === b ? month(a) : `${a.slice(0, 4) === b.slice(0, 4) ? MONTHS[a.slice(5) - 1] : month(a)} – ${month(b)}`;
+    };
+    const tint = (p) => (/^#\w{6}$/.test(p.tint) ? p.tint : "");
     let columns = 0;
+    let open = null; // the album that is open
+    let spot = 0;
     const lay = () => {
       seen.disconnect();
       columns = room.clientWidth < 640 ? 2 : 3;
-      // photos that share an album name hang together; the newest album comes first, and photos without one come last
-      const albums = new Map();
-      for (const p of all) if (!only || p.kind === only) albums.set(p.album || "", [...(albums.get(p.album || "") || []), p]);
-      const sets = [...albums].sort((a, b) => !a[0] - !b[0]);
-      shown = sets.flatMap((s) => s[1]);
-      room.replaceChildren(...sets.map(([name, list]) => album(name, list, sets.length > 1)));
-      for (const b of kinds.children) b.setAttribute("aria-pressed", b.value === only);
+      const list = albums.get(open ?? "") || [];
+      const has = Object.keys(KINDS).filter((k) => list.some((p) => p.kind === k));
+      if (open === null || has.length < 2) only = "";
+      shown = list.filter((p) => !only || p.kind === only);
+      back.hidden = open === null;
+      $("h2", section).hidden = open !== null;
+      const kinds = make(
+        "div",
+        { className: "kinds" },
+        ...has.map((k) => {
+          const b = make("button", { type: "button", textContent: KINDS[k] });
+          b.setAttribute("aria-pressed", k === only);
+          b.onclick = () => {
+            only = only === k ? "" : k;
+            lay();
+          };
+          return b;
+        })
+      );
+      room.replaceChildren(
+        ...(open === null
+          ? [
+              ...(names.length ? [make("div", { className: "covers" }, ...names.map(cover))] : []),
+              ...(names.length && list.length ? [make("h3", { textContent: "More photos" })] : []),
+              ...(list.length ? [wall(shown, () => false)] : []),
+            ]
+          : inside(list, has.length > 1 ? [kinds] : []))
+      );
     };
-    const album = (name, list, more) => {
+    // A closed album: its three newest photos in a pile, which fans out under the mouse
+    const cover = (name) => {
+      const list = albums.get(name);
+      const pile = list
+        .slice(0, 3)
+        .reverse()
+        .map((p) => {
+          const sheet = make("span", {}, make("img", { alt: "" }));
+          sheet.dataset.id = p.id;
+          sheet.style.background = tint(p);
+          seen.observe(sheet);
+          return sheet;
+        });
+      const b = make("button", { type: "button", className: "pile" }, ...pile);
+      b.setAttribute("aria-label", `Open the album ${name}`);
+      b.onclick = () => {
+        spot = scrollY;
+        history.pushState({ album: name }, ""); // so that Back closes the album
+        turn(name);
+      };
+      const count = `${list.length} photo${list.length === 1 ? "" : "s"}`;
+      return make("div", {}, b, make("h3", { textContent: name }), make("small", { textContent: `${count}, ${when(list)}` }));
+    };
+    const turn = (name) => {
+      open = albums.has(name) ? name : null;
+      only = "";
+      if (box.open) box.close();
+      lay();
+      if (open !== null) section.scrollIntoView();
+      else scrollTo(0, spot);
+    };
+    back.onclick = () => (history.state?.album ? history.back() : turn(null));
+    addEventListener("popstate", (e) => (e.state?.album ?? null) !== open && turn(e.state?.album ?? null));
+    // An open album: what the photos have in common is written once, under its name
+    const inside = (list, kinds) => {
       const same = (key) => list.every((p) => p[key] === list[0][key]);
-      const months = list.map((p) => p.month).sort();
-      const when = same("month") ? month(months[0]) : `${month(months[0])} – ${month(months.at(-1))}`;
-      // what the photos have in common is written once, under the name of the album
-      const line = [same("place") && list[0].place, when].filter(Boolean).join(", ");
-      const head = name
-        ? [make("h3", { textContent: name }), make("small", { textContent: line })]
-        : more
-          ? [make("h3", { textContent: "More photos" })]
-          : [];
-      const wall = make("div", { className: "wall" });
+      const line = [same("place") && list[0].place, when(list)].filter(Boolean).join(", ");
+      return [make("h3", { className: "name", textContent: open }), make("small", { textContent: line }), ...kinds, wall(shown, same)];
+    };
+    const wall = (list, same) => {
       const cols = Array.from({ length: columns }, () => make("div"));
       const tall = cols.map(() => 0);
       list.forEach((p) => {
         const c = tall.indexOf(Math.min(...tall));
         tall[c] += p.h / p.w + 0.2;
-        const b = make("button", { type: "button", value: p.id }, make("img", { alt: "" }));
+        const b = make("button", { type: "button" }, make("img", { alt: "" }));
+        b.dataset.id = p.id;
         b.setAttribute("aria-label", `Open the photo${p.place ? ` from ${p.place}` : ""}, ${month(p.month)}`);
         b.style.aspectRatio = `${+p.w} / ${+p.h}`;
-        if (/^#\w{6}$/.test(p.tint)) b.style.background = p.tint;
+        b.style.background = tint(p);
         b.onclick = () => {
           turnTo(shown.indexOf(p));
           $("#photo").showModal();
@@ -513,22 +572,17 @@
             make(
               "p",
               {},
-              name && same("place") ? "" : p.place || "",
-              ...(name && same("month") ? [] : [make("small", { textContent: month(p.month) })]),
+              same("place") ? "" : p.place || "",
+              ...(same("month") ? [] : [make("small", { textContent: month(p.month) })]),
               ...(p.note ? [make("span", { textContent: p.note })] : [])
             )
           )
         );
         seen.observe(b);
       });
-      wall.append(...cols);
-      return make("div", { className: "album" }, ...head, wall);
+      return make("div", { className: "wall" }, ...cols);
     };
-    kinds.onclick = (e) => {
-      if (!e.target.value) return;
-      only = only === e.target.value ? "" : e.target.value;
-      lay();
-    };
+    if (albums.has(history.state?.album)) open = history.state.album; // a reload stays in the album
     lay();
     new ResizeObserver(() => room.clientWidth && (room.clientWidth < 640 ? 2 : 3) !== columns && lay()).observe(section);
   }
