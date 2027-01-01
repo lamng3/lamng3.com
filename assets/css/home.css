@@ -88,8 +88,6 @@ html[data-side="life"] body [data-side="work"] {
   justify-self: end;
   width: 252px;
   height: 280px;
-  cursor: pointer;
-  touch-action: manipulation;
 }
 
 .home section {

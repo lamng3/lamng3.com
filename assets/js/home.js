@@ -150,7 +150,6 @@
   };
   // The searches on show: the last one is current, and the ones before it are fading out
   let trails = [];
-  let over = false; // while the mouse is on the graph, it chooses what to search for
 
   // Life: pictures made of the same dots
   const PICTURES = [
@@ -213,6 +212,7 @@
   let moved = -1e9;
   let side = "";
   const MORPH = 1100;
+  const FADE = 700;
   const color = (name) => {
     const probe = make("i");
     probe.style.color = `var(${name})`;
@@ -232,7 +232,7 @@
       const [light, dark] = [color("--dot"), color("--text")];
       const shade = [0.3, 0.14, 0].map((k) => light.map((c, i) => c + (dark[i] - c) * k)); // darker on the way up
       return layers.flatMap(({ count }, level) =>
-        points.slice(0, count).map((p) => [...place(level, p), ([1.5, 1.8, 2.2][level] * wide()) / 260, shade[level]])
+        points.slice(0, count).map((p) => [...place(level, p), ([1.3, 1.6, 2][level] * wide()) / 260, shade[level]])
       );
     }
     const shape = picture(subject()[0]);
@@ -295,11 +295,11 @@
     }
     return t;
   }
-  function seek(target, { wait = 0, pace = 2400, fade = 700 } = {}) {
+  function seek(target, { wait = 0, pace = 2400 } = {}) {
     const began = performance.now() + (calm ? 0 : wait);
     if (calm) trails = [];
     const last = trails[trails.length - 1];
-    if (last) Object.assign(last, { gone: began, fade });
+    if (last) last.gone = began;
     trails.push({ path: search(target), began, pace: calm ? 0 : pace, reached: [] });
     run();
   }
@@ -331,7 +331,7 @@
       g.arc(d.x, d.y - bounce * H * 0.05 * d.light, Math.max(0, d.r * (1 + bounce * 0.3)), 0, 7);
       g.fill();
     }
-    trails = trails.filter((s) => !s.gone || now < s.gone + s.fade);
+    trails = trails.filter((s) => !s.gone || now < s.gone + FADE);
     let busy = false;
     for (const s of trails) {
       if (s.gone || now < s.began + s.pace) busy = true;
@@ -341,7 +341,7 @@
       for (let i = 1; i < at.length; i++) far.push(far[i - 1] + Math.hypot(at[i].x - at[i - 1].x, at[i].y - at[i - 1].y));
       const k = s.pace ? Math.min(1, (now - s.began) / s.pace) : 1;
       const head = far[far.length - 1] * (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2);
-      const strong = on * (s.gone ? Math.min(1, 1 - (now - s.gone) / s.fade) : 1);
+      const strong = on * (s.gone ? Math.min(1, 1 - (now - s.gone) / FADE) : 1);
       g.strokeStyle = g.fillStyle = `rgb(${ink})`;
       g.lineJoin = "round";
       // The neighbors it compares at each dot light up for a moment
@@ -361,20 +361,36 @@
           }
           g.stroke();
         });
-      g.globalAlpha = strong;
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(at[0].x, at[0].y);
-      for (let i = 1; i < at.length && far[i - 1] < head; i++) {
-        const part = Math.min(1, (head - far[i - 1]) / (far[i] - far[i - 1] || 1));
-        g.lineTo(at[i - 1].x + (at[i].x - at[i - 1].x) * part, at[i - 1].y + (at[i].y - at[i - 1].y) * part);
+      // Lines along the letters are dark, and the climbs between layers are light
+      g.lineWidth = 1;
+      for (const climb of [true, false]) {
+        g.globalAlpha = strong * (climb ? 0.35 : 0.9);
+        g.beginPath();
+        for (let i = 1; i < at.length && far[i - 1] < head; i++) {
+          if ((s.path[i][0] !== s.path[i - 1][0]) !== climb) continue;
+          const part = Math.min(1, (head - far[i - 1]) / (far[i] - far[i - 1] || 1));
+          g.moveTo(at[i - 1].x, at[i - 1].y);
+          g.lineTo(at[i - 1].x + (at[i].x - at[i - 1].x) * part, at[i - 1].y + (at[i].y - at[i - 1].y) * part);
+        }
+        g.stroke();
       }
-      g.stroke();
+      // The dots on the path keep their size and turn dark, and a thin ring marks the one it was looking for
+      g.globalAlpha = strong;
+      const circle = (p, size) => {
+        g.beginPath();
+        g.arc(p.x, p.y, size, 0, 7);
+      };
       at.forEach((p, i) => {
         const grown = s.pace ? Math.max(0, Math.min(1, (head - far[i]) / 14 + (i ? 0 : 1) + (k === 1 ? 1 : 0))) : 1;
         if (!grown) return;
-        g.beginPath();
-        g.arc(p.x, p.y, (i === at.length - 1 ? 4.6 : 2.7) * grown, 0, 7);
+        if (i === at.length - 1) {
+          circle(p, 4.5 * grown);
+          g.globalCompositeOperation = "destination-out";
+          g.fill();
+          g.globalCompositeOperation = "source-over";
+          g.stroke();
+        }
+        circle(p, (p.r + 0.25) * grown);
         g.fill();
       });
     }
@@ -397,41 +413,8 @@
   };
   const wait = () => {
     clearInterval(timer);
-    if (!calm && !(over && side === "work")) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 4600 : 4200);
+    if (!calm) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 4600 : 4200);
   };
-  const aimAt = (e) => {
-    if (side !== "work") return;
-    const box = cv.getBoundingClientRect();
-    const x = e.clientX - box.left;
-    const y = e.clientY - box.top;
-    const level = [0, 1, 2].reduce((a, b) => (Math.abs(place(b, [0.5, TALL / 2])[1] - y) < Math.abs(place(a, [0.5, TALL / 2])[1] - y) ? b : a));
-    const off = (p) => near(place(level, p), [x, y]);
-    let best = 0;
-    for (let i = 1; i < SIZES[0]; i++) if (off(points[i]) < off(points[best])) best = i;
-    if (trails[trails.length - 1]?.for === best) return;
-    seek(points[best], { pace: 0, fade: 160 }); // follows the pointer at once
-    trails[trails.length - 1].for = best;
-  };
-  cv.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return;
-    if (!over) {
-      over = true;
-      wait();
-    }
-    aimAt(e);
-  });
-  cv.addEventListener("pointerleave", () => {
-    if (!over) return;
-    over = false;
-    if (side !== "work") return;
-    if (!calm) seek(wish(), { wait: 500 });
-    wait();
-  });
-  cv.addEventListener("click", (e) => {
-    if (side === "work") aimAt(e);
-    else next();
-    wait();
-  });
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
     run();
