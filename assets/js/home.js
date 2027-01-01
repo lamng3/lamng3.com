@@ -29,91 +29,36 @@
   const near = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
   const between = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   // The bottom layer: the corners of the letters, with a dot in the middle of each stem
-  const points = [
-    ...[
-      [0, 0],
-      [0, 0.5],
-      [0, 1],
-      [0.185, 1],
-    ], // L
-    ...[
-      [0.265, 1],
-      [0.3208, 0.64],
-      [0.42, 0],
-      [0.5192, 0.64],
-      [0.575, 1],
-    ], // A
-    ...[
-      [0.675, 1],
-      [0.675, 0.5],
-      [0.675, 0],
-      [0.8375, 0.8],
-      [1, 0],
-      [1, 0.5],
-      [1, 1],
-    ], // M
-  ].map(([x, y]) => [x, y * TALL]);
-  const strokes = "0-1 1-2 2-3 4-5 5-6 6-7 7-8 5-7 9-10 10-11 11-12 12-13 13-14 14-15".split(" ").map((s) => {
-    const [a, b] = s.split("-").map(Number);
-    return { a, b, long: Math.sqrt(near(points[a], points[b])), cuts: 1 };
-  });
-  // The middle layer: more dots on the same strokes, each one where the gaps are widest
-  for (let k = SIZES[2]; k < SIZES[1]; k++) strokes.reduce((a, b) => (b.long / b.cuts > a.long / a.cuts ? b : a)).cuts++;
-  const chains = strokes.map(({ a, b, cuts }) => {
-    const chain = [a];
-    for (let k = 1; k < cuts; k++) chain.push(points.push(between(points[a], points[b], k / cuts)) - 1);
-    return [...chain, b];
-  });
-  // The top layer: the rest spread out evenly inside letters with thick strokes
-  const THICK = 0.0185;
-  const inside = (p, thick = THICK) =>
-    strokes.some(({ a, b, long }) => {
-      const [s, e] = [points[a], points[b]];
-      const k = ((p[0] - s[0]) * (e[0] - s[0]) + (p[1] - s[1]) * (e[1] - s[1])) / long ** 2;
-      return near(p, between(s, e, Math.max(0, Math.min(1, k)))) < thick ** 2;
+  const points = "0,0 0,.5 0,1 .185,1 .265,1 .3208,.64 .42,0 .5192,.64 .575,1 .675,1 .675,.5 .675,0 .8375,.8 1,0 1,.5 1,1"
+    .split(" ")
+    .map((s) => s.split(","))
+    .map(([x, y]) => [+x, y * TALL]);
+  const strokes = "0-1 1-2 2-3 4-5 5-6 6-7 7-8 5-7 9-10 10-11 11-12 12-13 13-14 14-15".split(" ").map((s) => s.split("-").map(Number));
+  // Each layer cuts the lines of the one below it with more dots, always where the gap is widest
+  const cut = (lines, count) => {
+    const parts = lines.map(([a, b]) => ({ a, b, long: Math.sqrt(near(points[a], points[b])), cuts: 1 }));
+    for (let k = points.length; k < count; k++) parts.reduce((a, b) => (b.long / b.cuts > a.long / a.cuts ? b : a)).cuts++;
+    return parts.flatMap(({ a, b, cuts }) => {
+      const chain = [a];
+      for (let k = 1; k < cuts; k++) chain.push(points.push(between(points[a], points[b], k / cuts)) - 1);
+      return [...chain, b].slice(1).map((next, k) => [chain[k], next]);
     });
-  const grid = [];
-  for (let x = -THICK; x < 1 + THICK; x += 0.005) for (let y = -THICK; y < TALL + THICK; y += 0.005) if (inside([x, y])) grid.push([x, y]);
-  while (points.length < SIZES[0]) {
-    let best = null;
-    let far = -1;
-    for (let k = 0; k < 60; k++) {
-      const p = grid[Math.floor(random() * grid.length)];
-      const d = Math.min(...points.map((q) => near(p, q)));
-      if (d > far) [best, far] = [p, d];
-    }
-    points.push(best);
-  }
-  for (let round = 0; round < 12; round++) {
-    const sums = points.map(() => [0, 0, 0]);
-    for (const p of grid) {
-      let best = 0;
-      for (let i = 1; i < points.length; i++) if (near(p, points[i]) < near(p, points[best])) best = i;
-      sums[best][0] += p[0];
-      sums[best][1] += p[1];
-      sums[best][2]++;
-    }
-    for (let i = SIZES[1]; i < SIZES[0]; i++) if (sums[i][2]) points[i] = [sums[i][0] / sums[i][2], sums[i][1] / sums[i][2]];
-  }
+  };
+  const middle = cut(strokes, SIZES[1]);
+  const LINES = [cut(middle, SIZES[0]), middle, strokes.filter(([a, b]) => a + 2 !== b)]; // no bar in the lowest A, so the path writes all of it
   const layers = SIZES.map((count, level) => {
-    const own = points.slice(0, count);
-    const links = own.map(() => []);
-    const link = (i, j) => links[i].includes(j) || (links[i].push(j), links[j].push(i));
-    if (level === 2) for (const { a, b } of strokes) a + 2 === b || link(a, b); // no bar in this A, so the path writes all of it
-    if (level === 1) for (const chain of chains) for (let k = 1; k < chain.length; k++) link(chain[k - 1], chain[k]);
-    if (level === 0)
-      own.forEach((p, i) => {
-        const close = own.map((q, j) => [near(p, q), j]).sort((a, b) => a[0] - b[0]);
-        for (const [, j] of close.slice(1, 6)) if ([0.25, 0.5, 0.75].every((k) => inside(between(p, own[j], k), THICK * 1.1))) link(i, j);
-      });
-    const lines = links.flatMap((list, i) => list.filter((j) => j > i).map((j) => [i, j]));
+    const lines = LINES[level];
+    const links = Array.from({ length: count }, () => []);
+    const link = (i, j) => links[i].push(j) && links[j].push(i);
+    for (const [i, j] of lines) link(i, j);
     // The shortest link joins one letter to the next. Only the search shows it.
     for (;;) {
       const joined = new Set([0]);
       for (const i of joined) for (const j of links[i]) joined.add(j);
       if (joined.size === count) break;
       let best = [9];
-      for (const i of joined) own.forEach((q, j) => joined.has(j) || (near(own[i], q) < best[0] && (best = [near(own[i], q), i, j])));
+      for (const i of joined)
+        for (let j = 0; j < count; j++) if (!joined.has(j) && near(points[i], points[j]) < best[0]) best = [near(points[i], points[j]), i, j];
       link(best[1], best[2]);
     }
     return { count, links, lines, first: SIZES.slice(0, level).reduce((a, b) => a + b, 0) };
@@ -230,9 +175,9 @@
   function goals() {
     if (side === "work") {
       const [light, dark] = [color("--dot"), color("--text")];
-      const shade = [0.3, 0.14, 0].map((k) => light.map((c, i) => c + (dark[i] - c) * k)); // darker on the way up
+      const shade = [0.47, 0.14, 0].map((k) => light.map((c, i) => c + (dark[i] - c) * k)); // darker on the way up
       return layers.flatMap(({ count }, level) =>
-        points.slice(0, count).map((p) => [...place(level, p), ([1.3, 1.6, 2][level] * wide()) / 260, shade[level]])
+        points.slice(0, count).map((p) => [...place(level, p), ([1.03, 1.6, 2][level] * wide()) / 260, shade[level]])
       );
     }
     const shape = picture(subject()[0]);
@@ -504,6 +449,35 @@
       () => (loading = null) // tried again the next time this side is opened
     ));
 
+  // Shows a photo's small copy, and then the medium one if it is drawn larger than the small one. Done once there is something to see.
+  async function fill(holder) {
+    const img = $("img", holder);
+    img.src = await image(holder.dataset.id, "small");
+    await img.decode();
+    img.classList.add("on");
+    if (holder.clientWidth * devicePixelRatio > img.naturalWidth * 1.1) sharpen(img, image(holder.dataset.id, "mid")).catch(() => {}); // older photos may have none
+  }
+  async function sharpen(img, found) {
+    const src = await found;
+    await make("img", { src }).decode();
+    img.src = src;
+  }
+  // Where the browser can do it, the photo that was pressed grows into its new place, and shrinks back when it is closed
+  const inView = (el) => el && el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight;
+  function grow(from, change, to) {
+    if (calm || !document.startViewTransition || !inView(from)) return change();
+    from.style.viewTransitionName = "photo";
+    let end = null;
+    const moving = document.startViewTransition(async () => {
+      from.style.viewTransitionName = "";
+      await Promise.race([change(), new Promise((done) => setTimeout(done, 600))]);
+      end = to();
+      if (inView(end)) end.style.viewTransitionName = "photo";
+    });
+    moving.ready.catch(() => {}); // a page that is not being looked at changes at once
+    moving.finished.catch(() => {}).then(() => end && (end.style.viewTransitionName = ""));
+  }
+
   const KINDS = { food: "Food", scene: "Scenes", me: "Portraits" };
   let shown = [];
   let only = "";
@@ -523,14 +497,7 @@
         list.forEach((e) => {
           if (!e.isIntersecting) return;
           seen.unobserve(e.target);
-          const img = $("img", e.target);
-          image(e.target.dataset.id, "small").then(
-            (url) => {
-              img.onload = () => img.classList.add("on");
-              img.src = url;
-            },
-            () => {}
-          );
+          fill(e.target).catch(() => {});
         }),
       { rootMargin: "300px" }
     );
@@ -552,11 +519,12 @@
     let spot = 0;
     const lay = () => {
       seen.disconnect();
+      section.classList.toggle("open", open !== null);
       columns = room.clientWidth < 640 ? 2 : 3;
       const list = albums.get(open ?? "") || [];
       const has = Object.keys(KINDS).filter((k) => list.some((p) => p.kind === k));
       if (open === null || has.length < 2) only = "";
-      shown = list.filter((p) => !only || p.kind === only);
+      shown = list.filter((p, i) => !only || p.kind === only || (open !== null && !i)); // an album always starts with its cover
       back.hidden = open === null;
       $("h2", section).hidden = open !== null;
       const kinds = make(
@@ -575,7 +543,7 @@
       if (open !== null && room.dataset.album === open) {
         // Only the photos change, so that the album's song plays on
         room.querySelector(".kinds")?.replaceWith(kinds);
-        room.querySelector(".wall").replaceWith(wall(shown, alike(list)));
+        room.querySelector(".wall").replaceWith(wall(shown.slice(1), alike(list)));
         return;
       }
       if (open === null) delete room.dataset.album;
@@ -590,20 +558,15 @@
           : inside(list, has.length > 1 ? [kinds] : []))
       );
     };
-    // A closed album: its cover on a pile with two more photos, which fans out under the mouse
+    // A closed album: its cover, on two sheets of paper
     const cover = (name) => {
       const list = albums.get(name);
-      const pile = list
-        .slice(0, 3)
-        .reverse()
-        .map((p) => {
-          const sheet = make("span", {}, make("img", { alt: "" }));
-          sheet.dataset.id = p.id;
-          sheet.style.background = tint(p);
-          seen.observe(sheet);
-          return sheet;
-        });
-      const b = make("button", { type: "button", className: "pile" }, ...pile);
+      const sheet = make("span", {}, make("img", { alt: "" }));
+      sheet.dataset.id = list[0].id;
+      sheet.style.background = tint(list[0]);
+      seen.observe(sheet);
+      const b = make("button", { type: "button", className: "pile" }, sheet);
+      b.dataset.album = name;
       b.setAttribute("aria-label", `Open the album ${name}`);
       b.onclick = () => {
         spot = scrollY;
@@ -613,16 +576,23 @@
       const count = `${list.length} photo${list.length === 1 ? "" : "s"}`;
       return make("div", {}, b, make("h3", { textContent: name }), make("small", { textContent: `${count}, ${when(list)}` }));
     };
+    const coverOf = (name) => $(`.pile[data-album="${CSS.escape(name)}"] span`, room);
     const turn = (name) => {
+      const was = open;
       open = albums.has(name) ? name : null;
       only = "";
       const own = ownSong(songOf(albums.get(open)));
       if (own) music.open(own); // this runs from a tap, so the browser lets it start
       else music.close();
       if (box.open) box.close();
-      lay();
-      if (open !== null) section.scrollIntoView();
-      else scrollTo(0, spot);
+      const end = () => (open === null ? coverOf(was) : $(".lead button", room));
+      const change = async () => {
+        lay();
+        if (open !== null) section.scrollIntoView();
+        else scrollTo(0, spot);
+        await fill(end()).catch(() => {});
+      };
+      grow(was === null ? coverOf(open) : $(".lead button", room), change, end);
     };
     back.onclick = () => (history.state?.album ? history.back() : turn(null));
     addEventListener("popstate", (e) => (e.state?.album ?? null) !== open && turn(e.state?.album ?? null));
@@ -633,11 +603,20 @@
       const song = songOf(list);
       const line = [same("place") && list[0].place, when(list)].filter(Boolean).join(", ");
       return [
-        make("h3", { className: "name", textContent: open }),
-        make("small", { textContent: line }),
-        ...(ownSong(song) ? [music.row(ownSong(song))] : song ? [tune(song)] : []),
-        ...kinds,
-        wall(shown, same),
+        make(
+          "div",
+          { className: "lead" },
+          figure(list[0], same),
+          make(
+            "div",
+            {},
+            make("h3", { className: "name", textContent: open }),
+            make("small", { textContent: line }),
+            ...(ownSong(song) ? [music.row(ownSong(song))] : song ? [tune(song)] : []),
+            ...kinds
+          )
+        ),
+        wall(shown.slice(1), same),
       ];
     };
     // The song of an album is one of this page's songs ("song:" and its id), which starts when the album is opened,
@@ -672,67 +651,82 @@
       row.append(start);
       return row;
     };
-    const wall = (list, same) => {
-      const cols = Array.from({ length: columns }, () => make("div"));
-      const tall = cols.map(() => 0);
-      list.forEach((p) => {
-        const c = tall.indexOf(Math.min(...tall));
-        tall[c] += p.h / p.w + 0.2;
-        const b = make("button", { type: "button" }, make("img", { alt: "" }));
-        b.dataset.id = p.id;
-        b.setAttribute("aria-label", `Open the photo${p.place ? ` from ${p.place}` : ""}, ${month(p.month)}`);
-        b.style.aspectRatio = `${+p.w} / ${+p.h}`;
-        b.style.background = tint(p);
-        b.onclick = () => {
-          turnTo(shown.indexOf(p));
-          $("#photo").showModal();
+    const figure = (p, same) => {
+      const b = make("button", { type: "button" }, make("img", { alt: "" }));
+      b.dataset.id = p.id;
+      b.setAttribute("aria-label", `Open the photo${p.place ? ` from ${p.place}` : ""}, ${month(p.month)}`);
+      b.style.aspectRatio = `${+p.w} / ${+p.h}`;
+      b.style.background = tint(p);
+      b.onclick = () => {
+        const change = async () => {
+          const ready = turnTo(shown.indexOf(p));
+          box.showModal();
+          await ready;
         };
-        cols[c].append(
-          make(
-            "div",
-            {},
-            b,
-            make(
-              "p",
-              {},
-              same("place") ? "" : p.place || "",
-              ...(same("month") ? [] : [make("small", { textContent: month(p.month) })]),
-              ...(p.note ? [make("span", { textContent: p.note })] : [])
-            )
-          )
-        );
-        seen.observe(b);
-      });
-      return make("div", { className: "wall" }, ...cols);
+        grow(b, change, () => $("img", box));
+      };
+      seen.observe(b);
+      const words = make(
+        "p",
+        {},
+        same("place") ? "" : p.place || "",
+        ...(same("month") ? [] : [make("small", { textContent: month(p.month) })]),
+        ...(p.note ? [make("span", { textContent: p.note })] : [])
+      );
+      const f = make("div", { className: "figure" }, b, words);
+      f.style.setProperty("--ratio", p.w / p.h);
+      return f;
+    };
+    // Rows of three photos and of two by turns (two and one on a phone), in Lam's order. The photos of a row are equally tall.
+    const wall = (list, same) => {
+      const sizes = columns === 3 ? [3, 2] : [2, 1];
+      const rows = [];
+      for (let i = 0; i < list.length; ) {
+        let n = sizes[rows.length % 2];
+        if (columns === 3 && list.length - i - n === 1) n = 5 - n; // so that no photo is alone in the last row
+        rows.push(make("div", {}, ...list.slice(i, i + n).map((p) => figure(p, same))));
+        i += n;
+      }
+      return make("div", { className: columns === 3 ? "wall" : "wall narrow" }, ...rows);
     };
     if (albums.has(history.state?.album)) open = history.state.album; // a reload stays in the album
     lay();
     new ResizeObserver(() => room.clientWidth && (room.clientWidth < 640 ? 2 : 3) !== columns && lay()).observe(section);
   }
   const box = $("#photo");
+  // Done once the small copy is there. The large one takes its place when it has arrived.
   async function turnTo(i) {
     at = (i + shown.length) % shown.length;
     const p = shown[at];
-    const img = $("img", box);
+    const img = make("img", { alt: p.place || "" }); // a new one, so that the photo before it is never stretched
+    $("img", box).replaceWith(img);
+    box.style.setProperty("--ratio", p.w / p.h);
+    img.style.background = /^#\w{6}$/.test(p.tint) ? p.tint : "";
     $("h3", box).textContent = p.place || "";
     $("time", box).textContent = month(p.month);
     $("p", box).textContent = p.note || "";
-    img.alt = p.place || "";
-    img.removeAttribute("src");
-    let full = false;
-    image(p.id, "small").then(
-      (url) => full || shown[at] !== p || (img.src = url),
-      () => {}
-    );
+    $("span", box).textContent = `${at + 1} / ${shown.length}`;
     try {
-      const url = await image(`${p.id}-full`, "data");
-      full = true;
-      if (shown[at] === p) img.src = url;
+      img.src = await image(p.id, "small");
+      await img.decode();
     } catch {}
+    sharpen(img, image(`${p.id}-full`, "data")).catch(() => {});
   }
+  const shut = () => {
+    const end = () => $(`.albums button[data-id="${shown[at].id}"]`);
+    const change = async () => {
+      box.close();
+      end()?.scrollIntoView({ block: "nearest" });
+    };
+    grow($("img", box), change, end);
+  };
   box.addEventListener("click", (e) => {
     if (e.target.dataset.turn) turnTo(at + +e.target.dataset.turn);
-    if ("close" in e.target.dataset) box.close();
+    if ("close" in e.target.dataset || e.target === box) shut();
+  });
+  box.addEventListener("cancel", (e) => {
+    e.preventDefault(); // Escape closes it the same way
+    shut();
   });
   box.addEventListener("keydown", (e) => {
     if (e.key === "ArrowRight") turnTo(at + 1);

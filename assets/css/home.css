@@ -8,6 +8,7 @@
 
 [data-side="life"] {
   --paper: #fbf8f3;
+  --sheet: #ddd6ca;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,6 +20,7 @@
 
   [data-side="life"] {
     --paper: #1c1916;
+    --sheet: #413b34;
   }
 }
 
@@ -135,12 +137,10 @@ html[data-side="life"] body [data-side="work"] {
   outline-offset: 3px;
 }
 
-/* Photos: wider than the text */
-#photos {
-  position: relative;
-  left: 50%;
+/* Photos: an open album is wider than the text */
+#photos.open {
   width: max(100%, min(1080px, 100vw - 3rem));
-  transform: translateX(-50%);
+  margin-left: calc((100% - max(100%, min(1080px, 100vw - 3rem))) / 2);
 }
 
 #photos .head {
@@ -170,12 +170,12 @@ html[data-side="life"] body [data-side="work"] {
   text-underline-offset: 6px;
 }
 
-/* Albums: each one is a pile of its newest photos, and opens to show them all */
+/* Albums: each one is its cover, on two sheets of paper, and opens to show all of its photos */
 .covers {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3.5rem 3.25rem;
-  padding: 0.75rem 0.6rem 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3.5rem 2rem;
+  padding-top: 1.5rem;
 }
 
 .pile {
@@ -187,27 +187,34 @@ html[data-side="life"] body [data-side="work"] {
 
 .pile span {
   position: absolute;
+  z-index: 1;
   inset: 0;
   overflow: hidden;
-  border-radius: 3px;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.25);
-  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
 
-.pile span:nth-last-child(2) {
-  transform: rotate(2.6deg);
+.pile::before,
+.pile::after {
+  content: "";
+  position: absolute;
+  inset: 0 2.5% auto;
+  height: 50%;
+  background: var(--sheet);
+  transform: translateY(-7px);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.pile span:nth-last-child(3) {
-  transform: rotate(-2.8deg);
+.pile::before {
+  inset-inline: 5%;
+  opacity: 0.5;
+  transform: translateY(-14px);
 }
 
-.pile:hover span:nth-last-child(2) {
-  transform: translateX(7%) rotate(6.5deg);
+.pile:hover::before {
+  transform: translateY(-22px);
 }
 
-.pile:hover span:nth-last-child(3) {
-  transform: translateX(-7%) rotate(-6.5deg);
+.pile:hover::after {
+  transform: translateY(-11px);
 }
 
 .albums h3 {
@@ -216,11 +223,13 @@ html[data-side="life"] body [data-side="work"] {
 }
 
 .albums h3.name {
-  font-size: 2.1rem;
+  font-size: clamp(2.1rem, 4vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
 }
 
 .albums .pile + h3 {
-  margin-top: 1.4rem;
+  margin-top: 1rem;
 }
 
 .albums .covers + h3 {
@@ -232,7 +241,7 @@ html[data-side="life"] body [data-side="work"] {
   text-wrap: balance;
 }
 
-.albums > small,
+.lead small,
 .covers small {
   display: block;
   margin-top: 0.3rem;
@@ -240,12 +249,34 @@ html[data-side="life"] body [data-side="work"] {
   font-size: 0.95rem;
 }
 
-.albums > :is(h3, small, .tune, .kinds) + .wall {
-  margin-top: 1.25rem;
+/* An open album starts with its cover, and its name beside it */
+.lead {
+  display: flex;
+  align-items: flex-end;
+  gap: 3rem;
+  margin-top: 0.5rem;
 }
 
-.albums > .kinds {
-  margin-top: 0.5rem;
+.lead > .figure {
+  flex: none;
+  width: min(62%, 78vh * var(--ratio));
+}
+
+.lead > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.lead .name + small {
+  margin-top: 0.75rem;
+}
+
+.lead .tune {
+  margin-top: 1.5rem;
+}
+
+.lead .kinds {
+  margin-top: 0.25rem;
 }
 
 /* The song of an album */
@@ -315,27 +346,35 @@ html[data-side="life"] body [data-side="work"] {
   color: var(--text);
 }
 
+/* The photos of a row are equally tall: each one's width follows its shape */
 .wall {
-  display: flex;
-  align-items: flex-start;
-  gap: 2.25rem;
+  display: grid;
+  gap: 2.75rem;
+  margin-top: 2.75rem;
 }
 
 .wall > div {
-  display: grid;
-  flex: 1;
-  gap: 3rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.wall .figure {
+  flex: calc(var(--ratio) * 100) 1 0;
   min-width: 0;
 }
 
-.wall button {
+.wall:not(.narrow) .figure:only-child {
+  max-width: 50%;
+}
+
+.figure button {
   display: block;
   width: 100%;
   overflow: hidden;
-  border-radius: 3px;
 }
 
-.wall img,
+.figure img,
 .pile img {
   display: block;
   width: 100%;
@@ -344,34 +383,47 @@ html[data-side="life"] body [data-side="work"] {
   opacity: 0;
   transition:
     opacity 0.7s,
-    transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.wall img.on,
+.figure img.on,
 .pile img.on {
   opacity: 1;
 }
 
-.wall button:hover img {
-  transform: scale(1.02);
+.figure button:hover img {
+  transform: scale(1.015);
 }
 
-.wall p {
-  margin: 0.55rem 0 0;
-  font-size: 0.95rem;
+.figure p {
+  margin: 0.7rem 0 0;
+  font-size: 0.9rem;
   line-height: 1.4;
 }
 
-.wall small {
+.figure small {
   display: block;
   color: var(--muted);
-  font-size: 0.9rem;
 }
 
-.wall span {
+.figure span {
   display: block;
   text-wrap: balance;
-  margin-top: 0.35rem;
+  margin-top: 0.1rem;
+  color: var(--muted);
+  font: italic 400 1.1rem/1.35 var(--serif);
+}
+
+/* A photo that is opened grows into its new place */
+::view-transition-group(photo) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.1, 1);
+}
+
+::view-transition-old(photo),
+::view-transition-new(photo) {
+  height: 100%;
+  object-fit: cover;
 }
 
 #photo {
@@ -386,18 +438,20 @@ html[data-side="life"] body [data-side="work"] {
   color: var(--text);
 }
 
-/* A photo on the wall, and its label beside it */
+/* A photo, and its label beside it */
 #photo[open] {
+  --label: 15rem;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 17rem;
-  gap: 1.5rem 2.5rem;
+  grid-template-columns: auto var(--label);
+  align-content: center;
+  justify-content: center;
+  gap: 2.5rem;
 }
 
 #photo img {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: contain;
+  display: block;
+  width: min(100vw - 5.5rem - var(--label), (100dvh - 3rem) * var(--ratio));
+  aspect-ratio: var(--ratio);
 }
 
 #photo > div {
@@ -422,6 +476,8 @@ html[data-side="life"] body [data-side="work"] {
   max-height: 40vh;
   margin: 0.9rem 0 0;
   overflow: auto;
+  font: italic 400 1.25rem/1.4 var(--serif);
+  text-wrap: balance;
 }
 
 #photo p:empty {
@@ -430,8 +486,19 @@ html[data-side="life"] body [data-side="work"] {
 
 #photo nav {
   display: flex;
-  gap: 1.25rem;
-  margin-top: 1.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0 -0.75rem;
+}
+
+#photo nav span {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#photo [data-close] {
+  margin-left: auto;
 }
 
 #photo button {
@@ -620,13 +687,8 @@ html[data-side="life"] body [data-side="work"] {
     margin-bottom: 1.1rem;
   }
 
-  .wall {
-    gap: 1rem;
-  }
-
   .covers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2.5rem 1.9rem;
+    gap: 2.5rem 1.25rem;
   }
 
   .covers:has(> :only-child) {
@@ -637,8 +699,33 @@ html[data-side="life"] body [data-side="work"] {
     font-size: 1.35rem;
   }
 
-  .wall > div {
+  .lead {
+    display: block;
+  }
+
+  .lead > .figure {
+    width: auto;
+  }
+
+  .lead > :last-child {
+    margin-top: 2rem;
+  }
+
+  .wall {
     gap: 2rem;
+    margin-top: 2rem;
+  }
+
+  .wall > div {
+    gap: 0.9rem;
+  }
+
+  .figure p {
+    margin-top: 0.55rem;
+  }
+
+  .figure span {
+    font-size: 1.05rem;
   }
 
   #photo {
@@ -646,17 +733,23 @@ html[data-side="life"] body [data-side="work"] {
   }
 
   #photo[open] {
-    grid-template-rows: minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  #photo img {
+    justify-self: center;
+    width: min(100vw - 2rem, (100dvh - 14rem) * var(--ratio));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .home,
   .home [data-side],
-  .pile span,
+  .pile::before,
+  .pile::after,
   .pile img,
-  .wall img {
+  .figure img {
     transition: none;
     animation: none;
   }
