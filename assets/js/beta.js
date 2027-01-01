@@ -469,6 +469,8 @@
     const albums = new Map(); // photos that share an album name, the newest album first; "" holds those without one
     for (const p of all) albums.set(p.album || "", [...(albums.get(p.album || "") || []), p]);
     const names = [...albums.keys()].filter(Boolean);
+    const place = (p) => p.pos ?? 1e6; // the order Lam gave an album; photos that were never moved follow, newest first
+    for (const name of names) albums.get(name).sort((a, b) => place(a) - place(b));
     const when = (list) => {
       const months = list.map((p) => p.month).sort();
       const [a, b] = [months[0], months.at(-1)];
@@ -510,7 +512,7 @@
           : inside(list, has.length > 1 ? [kinds] : []))
       );
     };
-    // A closed album: its three newest photos in a pile, which fans out under the mouse
+    // A closed album: its cover on a pile with two more photos, which fans out under the mouse
     const cover = (name) => {
       const list = albums.get(name);
       const pile = list
