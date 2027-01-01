@@ -11,6 +11,7 @@
 
   // ---------- the dots: 365 of them, the same ones on both sides ----------
   const audio = new Audio();
+  let music = null; // the songs of this page, for an album that has one of them
   const cv = $("#dots");
   const g = cv.getContext("2d");
   const N = 365;
@@ -433,8 +434,8 @@
     (loading ||= field("index", "items").then(
       (text) => {
         const items = text ? JSON.parse(text) : [];
-        photos(items.filter((x) => x.type === "photo" && x.w > 0 && x.h > 0).sort(newest));
         songs(items.filter((x) => x.type === "song" && x.parts > 0).sort((a, b) => a.at - b.at));
+        photos(items.filter((x) => x.type === "photo" && x.w > 0 && x.h > 0).sort(newest));
         letters(items.filter((x) => x.type === "letter").sort(newest));
         $("#soon").hidden = items.length > 0;
       },
@@ -553,6 +554,9 @@
     const turn = (name) => {
       open = albums.has(name) ? name : null;
       only = "";
+      const own = ownSong(songOf(albums.get(open)));
+      if (own) music.open(own); // this runs from a tap, so the browser lets it start
+      else music.close();
       if (box.open) box.close();
       lay();
       if (open !== null) section.scrollIntoView();
@@ -564,17 +568,20 @@
     const alike = (list) => (key) => list.every((p) => p[key] === list[0][key]);
     const inside = (list, kinds) => {
       const same = alike(list);
-      const song = list.find((p) => /^[\w-]{11}(@\d{1,5})?$/.test(p.tune)); // a YouTube video, and the second it starts at
+      const song = songOf(list);
       const line = [same("place") && list[0].place, when(list)].filter(Boolean).join(", ");
       return [
         make("h3", { className: "name", textContent: open }),
         make("small", { textContent: line }),
-        ...(song ? [tune(song)] : []),
+        ...(ownSong(song) ? [music.row(ownSong(song))] : song ? [tune(song)] : []),
         ...kinds,
         wall(shown, same),
       ];
     };
-    // The song of an album, in YouTube's own player. Nothing is asked of YouTube before the tap.
+    // The song of an album is one of this page's songs ("song:" and its id), which starts when the album is opened,
+    // or a YouTube video and the second it starts at. YouTube wants its video to be seen, and nothing is asked of it before a tap.
+    const songOf = (list) => list?.find((p) => /^[\w-]{11}(@\d{1,5})?$/.test(p.tune) || (p.tune?.startsWith("song:") && music.has(p.tune.slice(5))));
+    const ownSong = (p) => (p?.tune.startsWith("song:") ? p.tune.slice(5) : "");
     const tune = (p) => {
       const [id, from] = p.tune.split("@");
       const row = make("div", { className: "tune" });
@@ -587,6 +594,7 @@
         textContent: "Open in YouTube",
       });
       start.onclick = () => {
+        music.close();
         audio.pause();
         const film = make("iframe", {
           title: p.tuneName || "The song of this album",
@@ -708,6 +716,7 @@
     let now = -1;
     let asked = 0;
     let awake = false;
+    let album = false; // an open album started the music, so it repeats, and stops when the album is closed
     const heard = new Map();
     const real = () => audio.src && !audio.src.startsWith("data:");
     // The dots follow the song that is playing
@@ -725,6 +734,10 @@
         const on = i === now && real() && !audio.paused;
         b.classList.toggle("on", on);
         b.setAttribute("aria-label", `${on ? "Pause" : "Play"} ${all[i].title}`);
+        for (const other of document.querySelectorAll(`.tune [data-song="${all[i].id}"]`)) {
+          other.classList.toggle("on", on);
+          other.setAttribute("aria-label", b.getAttribute("aria-label"));
+        }
       });
     // Below the song that was chosen: its loudness in dots, to drag or tap, and ten seconds back or forward
     const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -880,6 +893,40 @@
       paint();
       where();
     }
+    const press = (i) => {
+      if (i !== now || !real()) play(i);
+      else if (audio.paused) audio.play().catch(() => {});
+      else audio.pause();
+    };
+    const find = (id) => all.findIndex((s) => s.id === id);
+    music = {
+      has: (id) => find(id) >= 0,
+      open(id) {
+        const i = find(id);
+        if (i === now && real() && !audio.paused) return; // it is on already
+        album = true;
+        play(i);
+      },
+      close() {
+        if (!album) return;
+        album = false;
+        asked++;
+        audio.pause();
+        list.children[now].firstChild.classList.remove("wait");
+        if (!files.has(all[now].id)) audio.removeAttribute("src"); // it had not all arrived, so the next tap starts again
+        paint();
+      },
+      row(id) {
+        const b = make("button", { type: "button", textContent: all[find(id)].title });
+        b.dataset.song = id;
+        b.onclick = () => {
+          album = true;
+          press(find(id));
+        };
+        requestAnimationFrame(paint);
+        return make("div", { className: "tune" }, b);
+      },
+    };
     list.replaceChildren(
       ...all.map((s, i) => {
         const b = make(
@@ -890,9 +937,8 @@
           make("time", { textContent: s.seconds ? clock(s.seconds) : "" })
         );
         b.onclick = () => {
-          if (i !== now || !real()) play(i);
-          else if (audio.paused) audio.play().catch(() => {});
-          else audio.pause();
+          album = false;
+          press(i);
         };
         const li = make("li", {}, b);
         if (s.note) li.append(make("p", { textContent: s.note }));
@@ -926,7 +972,7 @@
       audio.currentTime = t;
       if (go) audio.play().catch(() => {});
     };
-    audio.onended = () => real() && all.length > 1 && play(now + 1);
+    audio.onended = () => real() && (album ? play(now) : all.length > 1 && play(now + 1));
     audio.ontimeupdate = audio.onseeked = () => real() && where();
     // The same from the lock screen of a phone, or the keys of a keyboard
     if ("mediaSession" in navigator)

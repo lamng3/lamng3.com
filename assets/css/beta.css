@@ -275,6 +275,14 @@ html[data-side="life"] body [data-side="work"] {
   border-left-color: var(--text);
 }
 
+.tune > button:first-child.on::before {
+  box-sizing: border-box;
+  width: 9px;
+  height: 11px;
+  border: solid var(--text);
+  border-width: 0 3px;
+}
+
 .tune iframe {
   display: block;
   width: min(100%, 26rem);
