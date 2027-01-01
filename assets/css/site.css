@@ -372,7 +372,7 @@ p {
   gap: 0 1.1rem;
 }
 
-.kinds button {
+div.kinds button {
   min-height: 2.75rem;
   padding: 0;
   border: 0;
@@ -382,8 +382,8 @@ p {
   cursor: pointer;
 }
 
-.kinds button:hover,
-.kinds [aria-pressed="true"] {
+div.kinds button:hover,
+div.kinds [aria-pressed="true"] {
   color: var(--text);
 }
 
