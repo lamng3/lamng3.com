@@ -468,8 +468,10 @@
     );
     const albums = new Map(); // photos that share an album name, the newest album first; "" holds those without one
     for (const p of all) albums.set(p.album || "", [...(albums.get(p.album || "") || []), p]);
-    const names = [...albums.keys()].filter(Boolean);
-    const place = (p) => p.pos ?? 1e6; // the order Lam gave an album; photos that were never moved follow, newest first
+    const last = 1e6; // the place of what was never moved
+    const row = (name) => Math.min(...albums.get(name).map((p) => p.row ?? last)); // the order of the albums themselves
+    const names = [...albums.keys()].filter(Boolean).sort((a, b) => row(a) - row(b));
+    const place = (p) => p.pos ?? last; // the order Lam gave an album; photos that were never moved follow, newest first
     for (const name of names) albums.get(name).sort((a, b) => place(a) - place(b));
     const when = (list) => {
       const months = list.map((p) => p.month).sort();
