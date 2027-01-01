@@ -15,7 +15,7 @@
   const cv = $("#dots");
   const g = cv.getContext("2d");
   const N = 365;
-  const dots = Array.from({ length: N }, () => ({ x: 0, y: 0, r: 0, c: [0, 0, 0], light: 0.3 + Math.random() }));
+  const dots = Array.from({ length: N }, () => ({ x: 0, y: 0, r: 0, c: [0, 0, 0] }));
   let W = 0;
   let H = 0;
   let seed = 7;
@@ -96,59 +96,158 @@
   // The searches on show: the last one is current, and the ones before it are fading out
   let trails = [];
 
-  // Life: pictures made of the same dots
-  const PICTURES = [
-    ["🍜", "a bowl of noodles"],
-    ["⛰️", "mountains"],
-    ["🎧", "headphones"],
-    ["✍️", "a hand writing"],
-  ];
-  // While a song plays: tea and coffee for the one made of them, and headphones for the others
-  const CUPS = [
-    ["🍵", "a cup of tea"],
-    ["☕", "a cup of coffee"],
-  ];
+  // Life: line drawings made of the same dots. Each line is a pen and a path, on a page about 100 wide.
+  const DRAWINGS = {
+    noodles: [
+      "a bowl of noodles",
+      `
+      ink M36.5 43.9 A42 8.5 0 0 0 8 52 A42 8.5 0 0 0 92 52 A42 8.5 0 0 0 57.5 43.7
+      ink M8 52 C9 73 24 88 38 91 L62 91 C76 88 91 73 92 52
+      ink M38 91 L39.5 96 L60.5 96 L62 91
+      red M11.3 64 C27 74.5 73 74.5 88.7 64
+      amber M38.5 55 C39.5 46 37.5 37 38.5 28 C39 23.5 43 23 43.5 27 C44.3 36 42.5 46 43.5 56
+      amber M46 56 C47 46 45 36 45.5 26 C46 21.5 50 21 50.5 25 C51.3 36 49.5 46 50.5 56
+      amber M53 56 C54 46 52 35 52.5 24 C53 19.5 57 19 57.5 23 C58.3 34 56.5 45 57.5 55
+      amber M15 52.5 C19 48.5 22 56 26 52 C29 49 31.5 50 34.5 54
+      amber M22 56.5 C26 54 29 58.5 33 57
+      thin M63 52.5 a9.5 4.3 0 1 0 19 0 a9.5 4.3 0 1 0 -19 0 Z
+      red M68.5 52.5 a4 2 0 1 0 8 0 a4 2 0 1 0 -8 0 Z
+      brown M28 30.5 L35.5 28.5
+      brown M60.5 21.7 L97 11.8
+      brown M29 34.7 L36 32.9
+      brown M60.8 26.3 L97.5 16.7
+      steam M16 40 C12.5 35 19.5 31 16 26 C13.5 22 17.5 19 16 15
+      steam M24 38 C20.5 33 27.5 29 24 24 C21.5 20 25.5 17 24 13
+      `,
+    ],
+    mountains: [
+      "mountains, the sun, and water",
+      `
+      red M62.5 36 A11 11 0 1 1 81.5 41
+      ink M2 76 L17 57 L23 62 L43 28 L51 40 L56 36 L62.6 53
+      ink M50 76 L66 52 L72 58 L81 44 L98 76
+      pale M43 28 C41 36 46 42 43 50 C41 56 46 61 44 67
+      pale M81 44 C79 50 83 55 81 61
+      thin M34 43.3 L38 48 L42 43.5 L46.5 49 L50 45 L54.5 48.5 L60.5 43
+      ink M2 76 L98 76
+      water M12 82 L72 82
+      water M28 88 L90 88
+      water M40 94 L66 94
+      `,
+    ],
+    headphones: [
+      "headphones",
+      `
+      ink M15 57 L15 48 A35 36 0 0 1 85 48 L85 57
+      thin M21 57 L21 48 A29 30 0 0 1 79 48 L79 57
+      ink M14.5 61 C7.5 62 5 67 5 74 C5 81 7.5 86 14.5 87
+      ink M85.5 61 C92.5 62 95 67 95 74 C95 81 92.5 86 85.5 87
+      red M19 59 h1 a4 4 0 0 1 4 4 v22 a4 4 0 0 1 -4 4 h-2 a4 4 0 0 1 -4 -4 v-22 a4 4 0 0 1 4 -4 Z
+      red M80 59 h2 a4 4 0 0 1 4 4 v22 a4 4 0 0 1 -4 4 h-2 a4 4 0 0 1 -4 -4 v-22 a4 4 0 0 1 4 -4 Z
+      bar M34 70 V78
+      bar M38 65 V83
+      bar M42 68 V80
+      bar M46 61 V87
+      bar M50 56 V92
+      bar M54 63 V85
+      bar M58 59 V89
+      bar M62 67 V81
+      bar M66 70 V78
+      `,
+    ],
+    writing: [
+      "a pen writing Lam",
+      `
+      ink M4 64 C12 62 21 48 21 36 C21 29 16 28 14.5 35 C12 46 13.5 62 10 71 C8 76 2.5 75 3.5 71.5 C5 68 11 71 16 74 C20 76 23 75 27 68
+      ink M40 58 C34 55.5 27.5 61 27 67.5 C26.5 75 34 75 38.5 66 L40.5 58 C39 66 38 74 43 73 C46 72 49 66 51 59
+      ink M51 59 C51 64 50 69 49 74 C51 66 55 58 59 58 C63 58 61 67 60 74 C62 66 66 58 70 58 C74 58 71 67 71 70 C71 75 75 74 79 68
+      brown M84.7 53.8 C81.3 56.3 80.4 61.7 79 68 C84.3 64.4 89 61.5 90 57.4 Z
+      brown M80.1 66.3 L84 60.5
+      blue M84.7 53.8 L88.8 45.6 L106.7 19.1 C109.8 15.2 116.4 19.7 114 24 L96.1 50.6 L90 57.4
+      blue M88.8 45.6 L96.1 50.6
+      blue M95.5 35.7 L102.8 40.6
+      pale M3 86 L96 86
+      `,
+    ],
+    tea: [
+      "a cup of tea",
+      `
+      ink M20 44 a30 6.5 0 1 0 60 0 a30 6.5 0 1 0 -60 0 Z
+      green M26 45.3 a24 4 0 1 0 48 0 a24 4 0 1 0 -48 0 Z
+      ink M20 44 C21 66 32 80 42 82 L58 82 C68 80 79 66 80 44
+      ink M42 82 L43 86 L57 86 L58 82
+      ink M40 86 L10 86 C24 95 76 95 90 86 L60 86
+      green M41 69 C41 59 50 55 61 55.5 C61 66 53 72.5 41 69 Z
+      green M36.5 72.5 C43 69 49 65 55 60
+      steam M40 34 C36.5 29 43.5 25 40 20 C37.5 16 41.5 13 40 9
+      steam M50 32 C46.5 27 53.5 23 50 18 C47.5 14 51.5 11 50 7
+      steam M60 34 C56.5 29 63.5 25 60 20 C57.5 16 61.5 13 60 9
+      `,
+    ],
+    coffee: [
+      "a cup of coffee",
+      `
+      ink M16 42 a28 6 0 1 0 56 0 a28 6 0 1 0 -56 0 Z
+      brown M22 43.2 a22 3.7 0 1 0 44 0 a22 3.7 0 1 0 -44 0 Z
+      ink M16 42 C16 66 22 82 34 86 L54 86 C66 82 72 66 72 42
+      ink M71.5 49 C84 45 91 52 88 60.5 C85 69 75 72 68.5 71.5
+      thin M71 54 C79 51 84 55 82 60 C80 65 75 66 69.5 65.5
+      ink M31 86 L4 86 C18 95 70 95 84 86 L57 86
+      brown M37 69 C33 63 38 55 45 54 C51 53 54 58 51 64 C48 70 41 73 37 69 Z
+      brown M37 69 C40 63 48 63 49.5 55.5
+      steam M34 32 C30.5 27 37.5 23 34 18 C31.5 14 35.5 11 34 7
+      steam M44 30 C40.5 25 47.5 21 44 16 C41.5 12 45.5 9 44 5
+      steam M54 32 C50.5 27 57.5 23 54 18 C51.5 14 55.5 11 54 7
+      `,
+    ],
+  };
+  // A pen: its color, and how heavy its line is. Steam and water sway, and the bars follow the music.
+  const PENS = {
+    ink: ["ink", 1],
+    thin: ["ink", 0.75],
+    pale: ["pale", 0.8],
+    steam: ["pale", 0.8, "sway"],
+    bar: ["pale", 0.8, "bar"],
+    water: [[92, 128, 158], 0.8, "sway"],
+    blue: [[92, 128, 158], 0.8],
+    red: [[196, 92, 66], 0.8],
+    amber: [[209, 148, 52], 0.8],
+    brown: [[150, 104, 66], 0.8],
+    green: [[116, 142, 88], 0.8],
+  };
   let playing = null; // { title, beat }, where beat is how strong the bass is, 50 times a second
-  const subjects = () => (!playing ? PICTURES : /tea|coffee|trà|cà phê/i.test(playing.title) ? CUPS : [PICTURES[2]]);
+  // While a song plays: tea and coffee for the one made of them, and headphones for the others
+  const subjects = () =>
+    !playing ? ["noodles", "mountains", "headphones", "writing"] : /tea|coffee|trà|cà phê/i.test(playing.title) ? ["tea", "coffee"] : ["headphones"];
   const subject = () => subjects()[turn % subjects().length];
   const drawn = new Map();
-  function picture(emoji) {
-    if (drawn.has(emoji)) return drawn.get(emoji);
-    const S = 132;
-    const q = make("canvas", { width: S, height: S }).getContext("2d", { willReadFrequently: true });
-    q.font = "104px sans-serif";
-    q.textAlign = "center";
-    q.textBaseline = "middle";
-    q.fillText(emoji, S / 2, S / 2 + 6);
-    const image = q.getImageData(0, 0, S, S).data;
-    const ink = [];
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (image[(y * S + x) * 4 + 3] > 140) ink.push([x, y]);
-    if (ink.length < 900) return null;
-    const xs = ink.map((p) => p[0]);
-    const ys = ink.map((p) => p[1]);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const size = Math.max(x1 - x0, y1 - y0);
-    const found = [];
-    while (found.length < N) {
-      let best = null;
-      let far = -1;
-      for (let k = 0; k < 14; k++) {
-        const p = ink[Math.floor(random() * ink.length)];
-        const d = Math.min(...found.map((o) => near(p, o)), 1e5);
-        if (d > far) [best, far] = [p, d];
-      }
-      found.push(best);
-    }
-    const shape = {
-      r: (0.5 * Math.sqrt(ink.length / N)) / size,
-      dots: found.map(([x, y]) => {
-        const around = ink.filter((p) => near(p, [x, y]) < 9); // the average color there
-        const c = [0, 1, 2].map((k) => around.reduce((sum, p) => sum + image[(p[1] * S + p[0]) * 4 + k], 0) / around.length);
-        return [(x - (x0 + x1) / 2) / size, (y - (y0 + y1) / 2) / size, c];
-      }),
-    };
-    drawn.set(emoji, shape);
-    return shape;
+  // The dots of a drawing, in the order it is drawn. They are spread evenly: each new one goes where the gap is widest.
+  function picture(name) {
+    if (drawn.has(name)) return drawn.get(name);
+    const lines = DRAWINGS[name][1]
+      .trim()
+      .split("\n")
+      .map((text) => {
+        const [, pen, d] = text.trim().match(/^(\w+) (.+)$/);
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        const [color, weight, moves] = PENS[pen];
+        return { path, color, weight, moves, long: path.getTotalLength(), gaps: 1, ends: d.endsWith("Z") ? 0 : 1 }; // a closed line ends where it began
+      });
+    const gap = (l) => l.long / l.weight / l.gaps;
+    for (let k = lines.reduce((sum, l) => sum + l.gaps + l.ends, 0); k < N; k++) lines.reduce((a, b) => (gap(b) > gap(a) ? b : a)).gaps++;
+    const step = Math.max(...lines.map(gap));
+    const list = lines.flatMap((l) => {
+      const half = l.path.getPointAtLength(l.long / 2).y;
+      return Array.from({ length: l.gaps + l.ends }, (_, i) => {
+        const { x, y } = l.path.getPointAtLength((l.long * i) / l.gaps);
+        return { x, y, r: step * l.weight * 0.26, color: l.color, moves: l.moves, off: y - half };
+      });
+    });
+    const [xs, ys] = [list.map((p) => p.x), list.map((p) => p.y)];
+    const box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    drawn.set(name, { list, box });
+    return drawn.get(name);
   }
 
   let turn = 0;
@@ -156,7 +255,7 @@
   let frame = 0;
   let moved = -1e9;
   let side = "";
-  const MORPH = 1100;
+  const MORPH = { work: 1100, life: 1700 };
   const FADE = 700;
   const color = (name) => {
     const probe = make("i");
@@ -180,10 +279,18 @@
         points.slice(0, count).map((p) => [...place(level, p), ([1.03, 1.6, 2][level] * wide()) / 260, shade[level]])
       );
     }
-    const shape = picture(subject()[0]);
-    if (!shape) return null;
-    const size = Math.min(W * 0.95, H * 0.9);
-    return shape.dots.map(([x, y, c]) => [W / 2 + x * size, H / 2 + y * size, Math.max(1.2, shape.r * size * 0.94), c]);
+    const { list, box } = picture(subject());
+    const size = Math.min((W - 12) / (box[1] - box[0]), (H - 24) / (box[3] - box[2]));
+    const [light, dark] = [color("--dot"), color("--text")];
+    const tone = { pale: light, ink: light.map((c, i) => c + (dark[i] - c) * 0.75) };
+    return list.map((p) => [
+      W / 2 + (p.x - (box[0] + box[1]) / 2) * size,
+      H / 2 + (p.y - (box[2] + box[3]) / 2) * size,
+      Math.max(0.9, p.r * size),
+      tone[p.color] || p.color,
+      p.moves,
+      p.off * size,
+    ]);
   }
   // Send every dot to a place on the same part of the canvas, so they do not all cross
   const strips = (list, x, y) => {
@@ -194,7 +301,6 @@
   let owner = []; // which dot stands on place i
   function arrange(jump) {
     const to = goals();
-    if (!to) return;
     const now = performance.now();
     settle(now);
     const from = strips(
@@ -213,8 +319,8 @@
       const t = to[aim[i]];
       owner[aim[i]] = dot;
       dot.from = { x: dot.x, y: dot.y, r: dot.r, c: dot.c };
-      dot.to = { x: t[0], y: t[1], r: t[2], c: t[3] };
-      dot.wait = random() * 0.35;
+      dot.to = { x: t[0], y: t[1], r: t[2], c: t[3], moves: t[4], off: t[5] };
+      dot.wait = side === "work" ? random() * 0.35 : (aim[i] / N) * 0.55; // a picture is drawn line by line
     });
     moved = jump || calm ? -1e9 : now;
     trails = [];
@@ -223,12 +329,12 @@
       "aria-label",
       side === "work"
         ? "LAM, spelled by the dots of a graph in three layers, and the path a vector search takes through it"
-        : `Dots in the shape of ${subject()[1]}`
+        : `Dots that draw ${DRAWINGS[subject()][0]}`
     );
     run();
   }
   function settle(now) {
-    const t = Math.min(1, (now - moved) / MORPH);
+    const t = Math.min(1, (now - moved) / MORPH[side]);
     for (const d of dots) {
       if (!d.to) continue;
       const k = Math.max(0, Math.min(1, (t - d.wait) / (1 - d.wait)));
@@ -270,10 +376,17 @@
     }
     g.globalAlpha = 1;
     const bounce = !calm && side === "life" && playing ? playing.beat?.[Math.floor(audio.currentTime * 50)] ?? 0 : 0;
+    let alive = false; // whether a part of the picture keeps moving
     for (const d of dots) {
+      let [x, y] = [d.x, d.y - bounce * H * 0.02];
+      if (d.to?.moves && !calm) {
+        alive = true;
+        if (d.to.moves === "sway") x += Math.sin(now / 750 + d.y / 13) * t * (1.5 + 3 * bounce);
+        else y += d.to.off * t * (0.9 * bounce - 0.2 + 0.2 * Math.sin(now / 420 + d.to.x / 11));
+      }
       g.fillStyle = `rgb(${d.c.map(Math.round)})`;
       g.beginPath();
-      g.arc(d.x, d.y - bounce * H * 0.05 * d.light, Math.max(0, d.r * (1 + bounce * 0.3)), 0, 7);
+      g.arc(x, y, d.r * (1 + bounce * 0.35), 0, 7);
       g.fill();
     }
     trails = trails.filter((s) => !s.gone || now < s.gone + FADE);
@@ -340,7 +453,7 @@
       });
     }
     g.globalAlpha = 1;
-    return t < 1 || busy || (side === "life" && !calm && !!playing?.beat);
+    return t < 1 || busy || alive || (side === "life" && !calm && !!playing?.beat);
   }
   let visible = true;
   function run() {
@@ -358,7 +471,7 @@
   };
   const wait = () => {
     clearInterval(timer);
-    if (!calm) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 4600 : 4200);
+    if (!calm) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 4600 : 6000);
   };
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
