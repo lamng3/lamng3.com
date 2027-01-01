@@ -241,12 +241,60 @@ html[data-side="life"] body [data-side="work"] {
   font-size: 0.95rem;
 }
 
-.albums > :is(h3, small, .kinds) + .wall {
+.albums > :is(h3, small, .tune, .kinds) + .wall {
   margin-top: 1.25rem;
 }
 
 .albums > .kinds {
   margin-top: 0.5rem;
+}
+
+/* The song of an album */
+.tune {
+  margin-top: 0.75rem;
+}
+
+.tune > button:first-child {
+  display: inline-flex;
+  align-items: baseline;
+  min-height: 2.75rem;
+  font: 400 1.25rem/1.35 var(--serif);
+  text-align: left;
+}
+
+.tune > button:first-child::before {
+  content: "";
+  flex: none;
+  margin-right: 0.75rem;
+  border: solid transparent;
+  border-width: 5.5px 0 5.5px 9px;
+  border-left-color: var(--faint);
+}
+
+.tune > button:first-child:hover::before {
+  border-left-color: var(--text);
+}
+
+.tune iframe {
+  display: block;
+  width: min(100%, 26rem);
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 3px;
+  background: #000;
+}
+
+.tune .stop,
+.tune a {
+  margin-right: 1.25rem;
+  min-height: 2.75rem;
+  color: var(--muted);
+}
+
+.tune .stop:hover,
+.tune a:hover {
+  color: var(--text);
 }
 
 .back,

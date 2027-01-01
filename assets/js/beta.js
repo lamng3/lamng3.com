@@ -509,6 +509,14 @@
           return b;
         })
       );
+      if (open !== null && room.dataset.album === open) {
+        // Only the photos change, so that the album's song plays on
+        room.querySelector(".kinds")?.replaceWith(kinds);
+        room.querySelector(".wall").replaceWith(wall(shown, alike(list)));
+        return;
+      }
+      if (open === null) delete room.dataset.album;
+      else room.dataset.album = open;
       room.replaceChildren(
         ...(open === null
           ? [
@@ -553,10 +561,46 @@
     back.onclick = () => (history.state?.album ? history.back() : turn(null));
     addEventListener("popstate", (e) => (e.state?.album ?? null) !== open && turn(e.state?.album ?? null));
     // An open album: what the photos have in common is written once, under its name
+    const alike = (list) => (key) => list.every((p) => p[key] === list[0][key]);
     const inside = (list, kinds) => {
-      const same = (key) => list.every((p) => p[key] === list[0][key]);
+      const same = alike(list);
+      const song = list.find((p) => /^[\w-]{11}(@\d{1,5})?$/.test(p.tune)); // a YouTube video, and the second it starts at
       const line = [same("place") && list[0].place, when(list)].filter(Boolean).join(", ");
-      return [make("h3", { className: "name", textContent: open }), make("small", { textContent: line }), ...kinds, wall(shown, same)];
+      return [
+        make("h3", { className: "name", textContent: open }),
+        make("small", { textContent: line }),
+        ...(song ? [tune(song)] : []),
+        ...kinds,
+        wall(shown, same),
+      ];
+    };
+    // The song of an album, in YouTube's own player. Nothing is asked of YouTube before the tap.
+    const tune = (p) => {
+      const [id, from] = p.tune.split("@");
+      const row = make("div", { className: "tune" });
+      const start = make("button", { type: "button", textContent: p.tuneName || "Play the song" });
+      const stop = make("button", { type: "button", className: "stop", textContent: "Stop" });
+      const link = make("a", {
+        href: `https://www.youtube.com/watch?v=${id}`,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        textContent: "Open in YouTube",
+      });
+      start.onclick = () => {
+        audio.pause();
+        const film = make("iframe", {
+          title: p.tuneName || "The song of this album",
+          allow: "autoplay; encrypted-media; fullscreen; picture-in-picture",
+          referrerPolicy: "strict-origin-when-cross-origin", // YouTube does not play without knowing which site asks
+        });
+        const first = from ? `&start=${from}` : "";
+        film.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&loop=1&playlist=${id}${first}`;
+        row.replaceChildren(film, stop, link);
+        stop.focus({ preventScroll: true });
+      };
+      stop.onclick = () => row.replaceChildren(start);
+      row.append(start);
+      return row;
     };
     const wall = (list, same) => {
       const cols = Array.from({ length: columns }, () => make("div"));
@@ -866,6 +910,7 @@
       })
     );
     audio.onplay = audio.onpause = () => {
+      if (!audio.paused) document.querySelector(".tune .stop")?.click(); // one song at a time
       paint();
       dance();
     };
