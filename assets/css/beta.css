@@ -249,12 +249,14 @@ html[data-side="life"] body [data-side="work"] {
   margin-top: 0.5rem;
 }
 
-.back {
+.back,
+.edit {
   min-height: 2.75rem;
   color: var(--muted);
 }
 
-.back:hover {
+.back:hover,
+.edit:hover {
   color: var(--text);
 }
 

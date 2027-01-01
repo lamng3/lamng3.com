@@ -449,6 +449,11 @@
     const section = $("#photos");
     const room = $(".albums", section);
     const back = $(".back", section);
+    try {
+      $(".edit", section).hidden = !localStorage.getItem("board-here"); // only where Lam has opened the board
+    } catch {
+      // a browser that blocks storage shows no link
+    }
     section.hidden = !all.length;
     const seen = new IntersectionObserver(
       (list) =>
