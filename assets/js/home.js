@@ -21,79 +21,33 @@
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  // Work: a layered graph for vector search that spells LAM on every layer, with 16, 54 and 295 dots.
-  // It is upside down on purpose: the search starts at the bottom and climbs (Lam, Jan 1, 2027).
-  // Every dot of a layer is also in the one above it, and the links follow the strokes of the letters.
-  const SIZES = [295, 54, 16];
-  const TALL = 0.27; // the height of the letters, when the whole name is 1 wide
-  const near = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
-  const between = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-  // The bottom layer: the corners of the letters, with a dot in the middle of each stem
-  const points = "0,0 0,.5 0,1 .185,1 .265,1 .3208,.64 .42,0 .5192,.64 .575,1 .675,1 .675,.5 .675,0 .8375,.8 1,0 1,.5 1,1"
-    .split(" ")
-    .map((s) => s.split(","))
-    .map(([x, y]) => [+x, y * TALL]);
-  const strokes = "0-1 1-2 2-3 4-5 5-6 6-7 7-8 5-7 9-10 10-11 11-12 12-13 13-14 14-15".split(" ").map((s) => s.split("-").map(Number));
-  // Each layer cuts the lines of the one below it with more dots, always where the gap is widest
-  const cut = (lines, count) => {
-    const parts = lines.map(([a, b]) => ({ a, b, long: Math.sqrt(near(points[a], points[b])), cuts: 1 }));
-    for (let k = points.length; k < count; k++) parts.reduce((a, b) => (b.long / b.cuts > a.long / a.cuts ? b : a)).cuts++;
-    return parts.flatMap(({ a, b, cuts }) => {
-      const chain = [a];
-      for (let k = 1; k < cuts; k++) chain.push(points.push(between(points[a], points[b], k / cuts)) - 1);
-      return [...chain, b].slice(1).map((next, k) => [chain[k], next]);
-    });
+  // Cuts lines into gaps, one more at a time where the gap is widest, so that the dots on them are spread evenly
+  const gap = (l) => l.long / l.gaps;
+  const cut = (lines, times) => {
+    for (; times > 0; times--) lines.reduce((a, b) => (gap(b) > gap(a) ? b : a)).gaps++;
+    return lines;
   };
-  const middle = cut(strokes, SIZES[1]);
-  const LINES = [cut(middle, SIZES[0]), middle, strokes.filter(([a, b]) => a + 2 !== b)]; // no bar in the lowest A, so the path writes all of it
-  const layers = SIZES.map((count, level) => {
-    const lines = LINES[level];
-    const links = Array.from({ length: count }, () => []);
-    const link = (i, j) => links[i].push(j) && links[j].push(i);
-    for (const [i, j] of lines) link(i, j);
-    // The shortest link joins one letter to the next. Only the search shows it.
-    for (;;) {
-      const joined = new Set([0]);
-      for (const i of joined) for (const j of links[i]) joined.add(j);
-      if (joined.size === count) break;
-      let best = [9];
-      for (const i of joined)
-        for (let j = 0; j < count; j++) if (!joined.has(j) && near(points[i], points[j]) < best[0]) best = [near(points[i], points[j]), i, j];
-      link(best[1], best[2]);
-    }
-    return { count, links, lines, first: SIZES.slice(0, level).reduce((a, b) => a + b, 0) };
+
+  // Work: LAM, written once. Each letter is a layer of a graph for vector search, with 16, 54 and 295 dots, and one
+  // stroke climbs through them, from the sparse layer to the dense one, to a red dot (Lam, Jan 1, 2027).
+  // A letter starts right above the end of the one before it, as a search goes up from the same point.
+  const LETTERS = [
+    { count: 16, r: 1.7, corners: "0,1.4 0,2.4 .62,2.4" },
+    { count: 54, r: 1.15, corners: ".62,1.7 1.08,.7 1.54,1.7" },
+    { count: 295, r: 0.62, corners: "1.54,1 1.54,0 2.05,.72 2.56,0 2.56,1" },
+  ];
+  const TALL = 68; // the height of a letter, in pixels
+  const name = LETTERS.flatMap(({ count, r, corners }, layer) => {
+    const ends = corners.split(" ").map((s) => s.split(",").map(Number));
+    const lines = ends.slice(1).map((b, i) => ({ a: ends[i], b, long: Math.hypot(b[0] - ends[i][0], b[1] - ends[i][1]), gaps: 1 }));
+    const dots = cut(lines, count - 1 - lines.length).flatMap(({ a, b, gaps }) =>
+      Array.from({ length: gaps }, (_, k) => [a[0] + ((b[0] - a[0]) * k) / gaps, a[1] + ((b[1] - a[1]) * k) / gaps])
+    );
+    return [...dots, ends[ends.length - 1]].map(([x, y]) => ({ x, y, r, layer }));
   });
-  const wide = () => Math.min(W - 12, H * 0.86);
-  const place = (level, [x, y]) => [W / 2 + (x - 0.5) * wide(), H / 2 + ((level - 1) * 0.4 + y - TALL / 2) * wide()];
-  // From the bottom layer up: always look next at the dot closest to the target, until none in the layer is closer
-  function search(target) {
-    const path = [];
-    let here = 0;
-    for (let level = 2; level >= 0; level--) {
-      const { count, links } = layers[level];
-      const off = (i) => near(points[i], target);
-      let goal = 0;
-      for (let i = 1; i < count; i++) if (off(i) < off(goal)) goal = i;
-      const came = new Map([[here, -1]]);
-      const open = [here];
-      while (!came.has(goal)) {
-        const next = open.reduce((a, b) => (off(b) < off(a) ? b : a));
-        open.splice(open.indexOf(next), 1);
-        for (const j of links[next]) if (!came.has(j)) open.push(j) && came.set(j, next);
-      }
-      const steps = [];
-      for (let i = goal; i >= 0; i = came.get(i)) steps.unshift([level, i]);
-      path.push(...steps);
-      here = goal;
-    }
-    return path;
-  }
-  // Something to search for: of two random dots, the one further along the name
-  const wish = () => {
-    const [a, b] = [0, 1].map(() => points[Math.floor(random() * SIZES[0])]);
-    return a[0] > b[0] ? a : b;
-  };
-  // The searches on show: the last one is current, and the ones before it are fading out
+  const TOP = name.findIndex((p) => p.x === 2.56); // the last corner of the M, where the first search goes
+  const RED = "rgb(200, 72, 50)";
+  // The strokes on show: the last one is current, and the ones before it are fading out
   let trails = [];
 
   // Life: line drawings made of the same dots. Each line is a pen and a path, on a page about 100 wide.
@@ -232,15 +186,15 @@
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         path.setAttribute("d", d);
         const [color, weight, moves] = PENS[pen];
-        return { path, color, weight, moves, long: path.getTotalLength(), gaps: 1, ends: d.endsWith("Z") ? 0 : 1 }; // a closed line ends where it began
+        return { path, color, weight, moves, long: path.getTotalLength() / weight, gaps: 1, ends: d.endsWith("Z") ? 0 : 1 }; // a closed line ends where it began
       });
-    const gap = (l) => l.long / l.weight / l.gaps;
-    for (let k = lines.reduce((sum, l) => sum + l.gaps + l.ends, 0); k < N; k++) lines.reduce((a, b) => (gap(b) > gap(a) ? b : a)).gaps++;
+    cut(lines, N - lines.reduce((sum, l) => sum + l.gaps + l.ends, 0));
     const step = Math.max(...lines.map(gap));
     const list = lines.flatMap((l) => {
-      const half = l.path.getPointAtLength(l.long / 2).y;
+      const long = l.path.getTotalLength();
+      const half = l.path.getPointAtLength(long / 2).y;
       return Array.from({ length: l.gaps + l.ends }, (_, i) => {
-        const { x, y } = l.path.getPointAtLength((l.long * i) / l.gaps);
+        const { x, y } = l.path.getPointAtLength((long * i) / l.gaps);
         return { x, y, r: step * l.weight * 0.26, color: l.color, moves: l.moves, off: y - half };
       });
     });
@@ -256,7 +210,8 @@
   let moved = -1e9;
   let side = "";
   const MORPH = { work: 1100, life: 1700 };
-  const FADE = 700;
+  const PACE = 3600; // one stroke
+  const FADE = 1200;
   const color = (name) => {
     const probe = make("i");
     probe.style.color = `var(${name})`;
@@ -269,15 +224,11 @@
     return c;
   };
   let ink = [24, 24, 27];
-  let line = "rgba(24,24,27,.09)";
 
   function goals() {
     if (side === "work") {
-      const [light, dark] = [color("--dot"), color("--text")];
-      const shade = [0.47, 0.14, 0].map((k) => light.map((c, i) => c + (dark[i] - c) * k)); // darker on the way up
-      return layers.flatMap(({ count }, level) =>
-        points.slice(0, count).map((p) => [...place(level, p), ([1.03, 1.6, 2][level] * wide()) / 260, shade[level]])
-      );
+      const left = (W > 300 ? (W + 2.56 * TALL) / 2 : W - 4) - 2.56 * TALL; // at the page's right edge, and in the middle of a phone
+      return name.map((p) => [left + p.x * TALL, H / 2 + (p.y - 1.2) * TALL, p.r, color("--dot")]);
     }
     const { list, box } = picture(subject());
     const size = Math.min((W - 12) / (box[1] - box[0]), (H - 24) / (box[3] - box[2]));
@@ -324,11 +275,11 @@
     });
     moved = jump || calm ? -1e9 : now;
     trails = [];
-    if (side === "work") seek([1, 0], { wait: 700, pace: 3000 }); // the first one climbs to the top of the M
+    if (side === "work") seek(TOP, 1300); // the first one goes to the top of the M
     cv.setAttribute(
       "aria-label",
       side === "work"
-        ? "LAM, spelled by the dots of a graph in three layers, and the path a vector search takes through it"
+        ? "LAM, one letter for each layer of a search graph, and a line that climbs through them to a red dot"
         : `Dots that draw ${DRAWINGS[subject()][0]}`
     );
     run();
@@ -346,35 +297,17 @@
     }
     return t;
   }
-  function seek(target, { wait = 0, pace = 2400 } = {}) {
-    const began = performance.now() + (calm ? 0 : wait);
-    if (calm) trails = [];
+  function seek(target, wait = 0) {
+    const began = calm ? -1e9 : performance.now() + wait; // with reduced motion it is already there
     const last = trails[trails.length - 1];
     if (last) last.gone = began;
-    trails.push({ path: search(target), began, pace: calm ? 0 : pace, reached: [] });
+    trails.push({ target, began });
+    if (calm) trails = trails.slice(-1);
     run();
   }
   function draw(now) {
     const t = settle(now);
     g.clearRect(0, 0, W, H);
-    const on = side === "work" && owner.length ? Math.max(0, (t - 0.75) * 4) : 0;
-    const spot = ([level, i]) => owner[layers[level].first + i];
-    if (on) {
-      g.globalAlpha = on;
-      g.strokeStyle = `rgb(${ink})`;
-      g.lineWidth = 1;
-      layers.forEach(({ lines }, level) => {
-        g.globalAlpha = on * [0.1, 0.16, 0.2][level];
-        g.beginPath();
-        for (const [i, j] of lines) {
-          const [a, b] = [spot([level, i]), spot([level, j])];
-          g.moveTo(a.x, a.y);
-          g.lineTo(b.x, b.y);
-        }
-        g.stroke();
-      });
-    }
-    g.globalAlpha = 1;
     const bounce = !calm && side === "life" && playing ? playing.beat?.[Math.floor(audio.currentTime * 50)] ?? 0 : 0;
     let alive = false; // whether a part of the picture keeps moving
     for (const d of dots) {
@@ -391,66 +324,40 @@
     }
     trails = trails.filter((s) => !s.gone || now < s.gone + FADE);
     let busy = false;
-    for (const s of trails) {
-      if (s.gone || now < s.began + s.pace) busy = true;
-      if (!on || now < s.began) continue;
-      const at = s.path.map(spot);
-      const far = [0]; // how long the path is up to each of its dots
-      for (let i = 1; i < at.length; i++) far.push(far[i - 1] + Math.hypot(at[i].x - at[i - 1].x, at[i].y - at[i - 1].y));
-      const k = s.pace ? Math.min(1, (now - s.began) / s.pace) : 1;
-      const head = far[far.length - 1] * (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2);
-      const strong = on * (s.gone ? Math.min(1, 1 - (now - s.gone) / FADE) : 1);
+    for (const { target, began, gone } of trails) {
+      if (gone || now < began + PACE) busy = true;
+      if (side !== "work" || t < 1 || now < began) continue;
+      const strong = gone ? Math.min(1, 1 - (now - gone) / FADE) : 1;
+      const k = Math.min(1, (now - began) / PACE);
+      let left = owner.slice(0, target + 1).reduce((sum, d, i, all) => sum + (i ? Math.hypot(d.x - all[i - 1].x, d.y - all[i - 1].y) : 0), 0);
+      left *= k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2; // how far the stroke has come
       g.strokeStyle = g.fillStyle = `rgb(${ink})`;
-      g.lineJoin = "round";
-      // The neighbors it compares at each dot light up for a moment
-      if (s.pace)
-        s.path.forEach(([level, dot], i) => {
-          if (far[i] > head) return;
-          const glow = 1 - (now - (s.reached[i] ??= now)) / 700;
-          if (glow <= 0) return;
-          busy = true;
-          g.globalAlpha = strong * glow * 0.45;
-          g.lineWidth = 1;
-          g.beginPath();
-          for (const other of layers[level].links[dot]) {
-            const o = spot([level, other]);
-            g.moveTo(at[i].x, at[i].y);
-            g.lineTo(o.x, o.y);
-          }
-          g.stroke();
-        });
-      // Lines along the letters are dark, and the climbs between layers are light
       g.lineWidth = 1;
-      for (const climb of [true, false]) {
-        g.globalAlpha = strong * (climb ? 0.35 : 0.9);
-        g.beginPath();
-        for (let i = 1; i < at.length && far[i - 1] < head; i++) {
-          if ((s.path[i][0] !== s.path[i - 1][0]) !== climb) continue;
-          const part = Math.min(1, (head - far[i - 1]) / (far[i] - far[i - 1] || 1));
-          g.moveTo(at[i - 1].x, at[i - 1].y);
-          g.lineTo(at[i - 1].x + (at[i].x - at[i - 1].x) * part, at[i - 1].y + (at[i].y - at[i - 1].y) * part);
-        }
-        g.stroke();
-      }
-      // The dots on the path keep their size and turn dark, and a thin ring marks the one it was looking for
-      g.globalAlpha = strong;
-      const circle = (p, size) => {
-        g.beginPath();
-        g.arc(p.x, p.y, size, 0, 7);
-      };
-      at.forEach((p, i) => {
-        const grown = s.pace ? Math.max(0, Math.min(1, (head - far[i]) / 14 + (i ? 0 : 1) + (k === 1 ? 1 : 0))) : 1;
-        if (!grown) return;
-        if (i === at.length - 1) {
-          circle(p, 4.5 * grown);
-          g.globalCompositeOperation = "destination-out";
-          g.fill();
-          g.globalCompositeOperation = "source-over";
+      for (let i = 0; i <= target && left >= 0; i++) {
+        const d = owner[i];
+        const before = owner[i - 1] || d;
+        const far = Math.hypot(d.x - before.x, d.y - before.y);
+        if (i && name[i].layer !== name[i - 1].layer) {
+          // A light line climbs to the next layer
+          g.globalAlpha = strong * 0.3;
+          g.beginPath();
+          g.moveTo(before.x, before.y);
+          g.lineTo(d.x, before.y + (d.y - before.y) * Math.min(1, left / far));
           g.stroke();
         }
-        circle(p, (p.r + 0.25) * grown);
+        left -= far;
+        if (left < 0) break;
+        g.globalAlpha = strong;
+        g.beginPath();
+        g.arc(d.x, d.y, d.r + 0.12, 0, 7);
         g.fill();
-      });
+      }
+      // The red dot is there first, and the stroke comes to it
+      g.globalAlpha = strong * Math.min(1, (now - began) / 600);
+      g.fillStyle = RED;
+      g.beginPath();
+      g.arc(owner[target].x, owner[target].y, 3.6, 0, 7);
+      g.fill();
     }
     g.globalAlpha = 1;
     return t < 1 || busy || alive || (side === "life" && !calm && !!playing?.beat);
@@ -465,13 +372,13 @@
     frame = requestAnimationFrame(tick);
   }
   const next = () => {
-    if (side === "work") return seek(wish());
+    if (side === "work") return seek(N - 1 - Math.floor(random() * 150)); // somewhere in the second half of the M
     turn++;
     arrange();
   };
   const wait = () => {
     clearInterval(timer);
-    if (!calm) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 4600 : 6000);
+    if (!calm) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 7500 : 6000);
   };
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
@@ -502,7 +409,6 @@
       if (a.hash === `#${name}`) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     ink = color("--text");
-    line = `rgba(${ink},.1)`;
     if (W) arrange();
     wait();
     if (name === "life") load();
@@ -518,7 +424,6 @@
   addEventListener("hashchange", fromHash);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
     ink = color("--text");
-    line = `rgba(${ink},.1)`;
     arrange(true);
   });
 
