@@ -989,6 +989,9 @@
 
   function letters(all) {
     $("#writing").hidden = !all.length;
+    // A reflection that closes a year, from 2026 on, is dated December 31
+    const date = (l) =>
+      l.kind === "reflection" && /-12$/.test(l.month) && l.month > "2026" ? `December\u00a031, ${l.month.slice(0, 4)}` : month(l.month);
     const vietnamese = (text) => /[ăâđêôơưạ-ỹ]/i.test(text);
     $(".pages").replaceChildren(
       ...all.map((l) => {
@@ -997,7 +1000,7 @@
         const page = make(
           "details",
           {},
-          make("summary", {}, make("b", { textContent: l.title || kind }), make("small", { textContent: month(l.month) })),
+          make("summary", {}, make("b", { textContent: l.title || kind }), make("small", { textContent: date(l) })),
           text
         );
         page.addEventListener("toggle", async () => {
