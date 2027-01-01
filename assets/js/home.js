@@ -1,4 +1,4 @@
-// The beta homepage (/beta/): the work and life sides, the dots, and what Lam chose to show.
+// The homepage: the work and life sides, the dots, and what Lam chose to show.
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const root = document.documentElement;
@@ -21,83 +21,106 @@
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  // Work: a layered graph for vector search that spells LAM on every layer, with 16, 64 and 285 dots.
-  // Every dot of an upper layer is also in the layer below it, and the links follow the strokes of the letters.
-  const SIZES = [285, 64, 16];
-  const TALL = 0.34; // the height of the letters, when the whole name is 1 wide
+  // Work: a layered graph for vector search that spells LAM on every layer, with 16, 54 and 295 dots.
+  // It is upside down on purpose: the search starts at the bottom and climbs (Lam, Jan 1, 2027).
+  // Every dot of a layer is also in the one above it, and the links follow the strokes of the letters.
+  const SIZES = [295, 54, 16];
+  const TALL = 0.27; // the height of the letters, when the whole name is 1 wide
   const near = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
   const between = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-  const pen = (x, y) => [x, y * TALL];
-  const [top, left, right] = [pen(0.47, 0), pen(0.31, 1), pen(0.63, 1)];
-  const bar = [between(top, left, 0.64), between(top, right, 0.64)];
-  const M = [pen(0.72, 1), pen(0.72, 0), pen(0.86, 0.74), pen(1, 0), pen(1, 1)];
-  const STROKES = [[pen(0, 0), pen(0, 1)], [pen(0, 1), pen(0.2, 1)], [left, top], [top, right], bar, ...M.slice(1).map((p, i) => [M[i], p])];
-  const reach = ([x, y]) =>
-    Math.min(
-      ...STROKES.map(([a, b]) => {
-        const k = ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / near(a, b);
-        return near([x, y], between(a, b, Math.max(0, Math.min(1, k))));
-      })
-    );
-  const long = STROKES.map(([a, b]) => Math.sqrt(near(a, b)));
-  const onStroke = () => {
-    let k = random() * long.reduce((a, b) => a + b);
-    const s = long.findIndex((l) => (k -= l) <= 0);
-    return between(...STROKES[s], 1 + k / long[s]);
-  };
-  const THICK = 0.025;
-  const inStroke = () => {
-    const [x, y] = onStroke();
-    const turned = random() * 7;
-    const off = THICK * Math.sqrt(random());
-    return [x + Math.cos(turned) * off, y + Math.sin(turned) * off];
-  };
-  const points = [pen(0, 0), pen(0, 0.5), pen(0, 1), pen(0.2, 1), left, bar[0], top, bar[1], right, ...M, pen(0.72, 0.5), pen(1, 0.5)];
+  // The bottom layer: the corners of the letters, with a dot in the middle of each stem
+  const points = [
+    ...[
+      [0, 0],
+      [0, 0.5],
+      [0, 1],
+      [0.185, 1],
+    ], // L
+    ...[
+      [0.265, 1],
+      [0.3208, 0.64],
+      [0.42, 0],
+      [0.5192, 0.64],
+      [0.575, 1],
+    ], // A
+    ...[
+      [0.675, 1],
+      [0.675, 0.5],
+      [0.675, 0],
+      [0.8375, 0.8],
+      [1, 0],
+      [1, 0.5],
+      [1, 1],
+    ], // M
+  ].map(([x, y]) => [x, y * TALL]);
+  const strokes = "0-1 1-2 2-3 4-5 5-6 6-7 7-8 5-7 9-10 10-11 11-12 12-13 13-14 14-15".split(" ").map((s) => {
+    const [a, b] = s.split("-").map(Number);
+    return { a, b, long: Math.sqrt(near(points[a], points[b])), cuts: 1 };
+  });
+  // The middle layer: more dots on the same strokes, each one where the gaps are widest
+  for (let k = SIZES[2]; k < SIZES[1]; k++) strokes.reduce((a, b) => (b.long / b.cuts > a.long / a.cuts ? b : a)).cuts++;
+  const chains = strokes.map(({ a, b, cuts }) => {
+    const chain = [a];
+    for (let k = 1; k < cuts; k++) chain.push(points.push(between(points[a], points[b], k / cuts)) - 1);
+    return [...chain, b];
+  });
+  // The top layer: the rest spread out evenly inside letters with thick strokes
+  const THICK = 0.0185;
+  const inside = (p, thick = THICK) =>
+    strokes.some(({ a, b, long }) => {
+      const [s, e] = [points[a], points[b]];
+      const k = ((p[0] - s[0]) * (e[0] - s[0]) + (p[1] - s[1]) * (e[1] - s[1])) / long ** 2;
+      return near(p, between(s, e, Math.max(0, Math.min(1, k)))) < thick ** 2;
+    });
+  const grid = [];
+  for (let x = -THICK; x < 1 + THICK; x += 0.005) for (let y = -THICK; y < TALL + THICK; y += 0.005) if (inside([x, y])) grid.push([x, y]);
   while (points.length < SIZES[0]) {
     let best = null;
     let far = -1;
-    for (let k = 0; k < 90; k++) {
-      const p = points.length < SIZES[1] ? onStroke() : inStroke();
+    for (let k = 0; k < 60; k++) {
+      const p = grid[Math.floor(random() * grid.length)];
       const d = Math.min(...points.map((q) => near(p, q)));
       if (d > far) [best, far] = [p, d];
     }
     points.push(best);
   }
+  for (let round = 0; round < 12; round++) {
+    const sums = points.map(() => [0, 0, 0]);
+    for (const p of grid) {
+      let best = 0;
+      for (let i = 1; i < points.length; i++) if (near(p, points[i]) < near(p, points[best])) best = i;
+      sums[best][0] += p[0];
+      sums[best][1] += p[1];
+      sums[best][2]++;
+    }
+    for (let i = SIZES[1]; i < SIZES[0]; i++) if (sums[i][2]) points[i] = [sums[i][0] / sums[i][2], sums[i][1] / sums[i][2]];
+  }
   const layers = SIZES.map((count, level) => {
     const own = points.slice(0, count);
-    const along = (p, q) => [0.2, 0.4, 0.6, 0.8].every((k) => reach(between(p, q, k)) < (THICK * 1.15) ** 2);
-    const links = own.map((p, i) =>
-      own
-        .map((q, j) => [near(p, q), j])
-        .filter(([, j]) => j !== i)
-        .sort((a, b) => a[0] - b[0])
-        .slice(0, 15)
-        .filter(([, j]) => along(p, own[j]))
-        .slice(0, 5)
-        .map(([, j]) => j)
-    );
-    links.forEach((list, i) => list.forEach((j) => links[j].includes(i) || links[j].push(i)));
-    // The shortest link joins one letter to the next
+    const links = own.map(() => []);
+    const link = (i, j) => links[i].includes(j) || (links[i].push(j), links[j].push(i));
+    if (level === 2) for (const { a, b } of strokes) a + 2 === b || link(a, b); // no bar in this A, so the path writes all of it
+    if (level === 1) for (const chain of chains) for (let k = 1; k < chain.length; k++) link(chain[k - 1], chain[k]);
+    if (level === 0)
+      own.forEach((p, i) => {
+        const close = own.map((q, j) => [near(p, q), j]).sort((a, b) => a[0] - b[0]);
+        for (const [, j] of close.slice(1, 6)) if ([0.25, 0.5, 0.75].every((k) => inside(between(p, own[j], k), THICK * 1.1))) link(i, j);
+      });
+    const lines = links.flatMap((list, i) => list.filter((j) => j > i).map((j) => [i, j]));
+    // The shortest link joins one letter to the next. Only the search shows it.
     for (;;) {
       const joined = new Set([0]);
       for (const i of joined) for (const j of links[i]) joined.add(j);
       if (joined.size === count) break;
       let best = [9];
       for (const i of joined) own.forEach((q, j) => joined.has(j) || (near(own[i], q) < best[0] && (best = [near(own[i], q), i, j])));
-      links[best[1]].unshift(best[2]);
-      links[best[2]].unshift(best[1]);
+      link(best[1], best[2]);
     }
-    return { count, links, first: SIZES.slice(0, level).reduce((a, b) => a + b, 0) };
+    return { count, links, lines, first: SIZES.slice(0, level).reduce((a, b) => a + b, 0) };
   });
-  const place = (level, [x, y]) => {
-    const wide = Math.min(W * 0.94, H * 1.5);
-    const slant = wide * 0.075;
-    return [
-      W / 2 + (x - 0.5) * (wide - slant) + (0.5 - y / TALL) * slant,
-      H * ([0.79, 0.44, 0.15][level] + (y / TALL - 0.5) * [0.34, 0.25, 0.19][level]),
-    ];
-  };
-  // From the top layer down: always look next at the dot closest to the target, until none in the layer is closer
+  const wide = () => Math.min(W - 12, H * 0.86);
+  const place = (level, [x, y]) => [W / 2 + (x - 0.5) * wide(), H / 2 + ((level - 1) * 0.4 + y - TALL / 2) * wide()];
+  // From the bottom layer up: always look next at the dot closest to the target, until none in the layer is closer
   function search(target) {
     const path = [];
     let here = 0;
@@ -206,14 +229,15 @@
 
   function goals() {
     if (side === "work") {
-      const c = color("--dot");
+      const [light, dark] = [color("--dot"), color("--text")];
+      const shade = [0.3, 0.14, 0].map((k) => light.map((c, i) => c + (dark[i] - c) * k)); // darker on the way up
       return layers.flatMap(({ count }, level) =>
-        points.slice(0, count).map((p) => [...place(level, p), [1.9, 2.4, 3][level] * (W < 340 ? 0.85 : 1), c])
+        points.slice(0, count).map((p) => [...place(level, p), ([1.5, 1.8, 2.2][level] * wide()) / 260, shade[level]])
       );
     }
     const shape = picture(subject()[0]);
     if (!shape) return null;
-    const size = Math.min(W * 0.8, H * 0.8);
+    const size = Math.min(W * 0.95, H * 0.9);
     return shape.dots.map(([x, y, c]) => [W / 2 + x * size, H / 2 + y * size, Math.max(1.2, shape.r * size * 0.94), c]);
   }
   // Send every dot to a place on the same part of the canvas, so they do not all cross
@@ -249,7 +273,7 @@
     });
     moved = jump || calm ? -1e9 : now;
     trails = [];
-    if (side === "work") seek(pen(1, 1), { wait: 700, pace: 3000 }); // the first one goes from the L to the end of the M
+    if (side === "work") seek([1, 0], { wait: 700, pace: 3000 }); // the first one climbs to the top of the M
     cv.setAttribute(
       "aria-label",
       side === "work"
@@ -286,19 +310,18 @@
     const spot = ([level, i]) => owner[layers[level].first + i];
     if (on) {
       g.globalAlpha = on;
-      g.strokeStyle = line;
+      g.strokeStyle = `rgb(${ink})`;
       g.lineWidth = 1;
-      g.beginPath();
-      layers.forEach(({ links }, level) =>
-        links.forEach((list, i) =>
-          list.slice(0, 3).forEach((j) => {
-            const [a, b] = [spot([level, i]), spot([level, j])];
-            g.moveTo(a.x, a.y);
-            g.lineTo(b.x, b.y);
-          })
-        )
-      );
-      g.stroke();
+      layers.forEach(({ lines }, level) => {
+        g.globalAlpha = on * [0.1, 0.16, 0.2][level];
+        g.beginPath();
+        for (const [i, j] of lines) {
+          const [a, b] = [spot([level, i]), spot([level, j])];
+          g.moveTo(a.x, a.y);
+          g.lineTo(b.x, b.y);
+        }
+        g.stroke();
+      });
     }
     g.globalAlpha = 1;
     const bounce = !calm && side === "life" && playing ? playing.beat?.[Math.floor(audio.currentTime * 50)] ?? 0 : 0;
@@ -339,7 +362,7 @@
           g.stroke();
         });
       g.globalAlpha = strong;
-      g.lineWidth = 1.6;
+      g.lineWidth = 1.5;
       g.beginPath();
       g.moveTo(at[0].x, at[0].y);
       for (let i = 1; i < at.length && far[i - 1] < head; i++) {
@@ -351,7 +374,7 @@
         const grown = s.pace ? Math.max(0, Math.min(1, (head - far[i]) / 14 + (i ? 0 : 1) + (k === 1 ? 1 : 0))) : 1;
         if (!grown) return;
         g.beginPath();
-        g.arc(p.x, p.y, (i === at.length - 1 ? 5.5 : 3.4) * grown, 0, 7);
+        g.arc(p.x, p.y, (i === at.length - 1 ? 4.6 : 2.7) * grown, 0, 7);
         g.fill();
       });
     }
@@ -381,7 +404,7 @@
     const box = cv.getBoundingClientRect();
     const x = e.clientX - box.left;
     const y = e.clientY - box.top;
-    const level = [0, 1, 2].reduce((a, b) => (Math.abs(place(b, pen(0.5, 0.5))[1] - y) < Math.abs(place(a, pen(0.5, 0.5))[1] - y) ? b : a));
+    const level = [0, 1, 2].reduce((a, b) => (Math.abs(place(b, [0.5, TALL / 2])[1] - y) < Math.abs(place(a, [0.5, TALL / 2])[1] - y) ? b : a));
     const off = (p) => near(place(level, p), [x, y]);
     let best = 0;
     for (let i = 1; i < SIZES[0]; i++) if (off(points[i]) < off(points[best])) best = i;

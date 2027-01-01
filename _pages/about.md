@@ -1,7 +1,7 @@
 ---
 layout: default
-title: Lam Nguyen
-permalink: /
+title: About
+permalink: /about/
 description: >-
   Lam Nguyen, researcher. Semantic data infrastructure for trustworthy AI agents, with AI for science as the main application.
 ---

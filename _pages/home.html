@@ -1,8 +1,7 @@
 ---
 layout: null
-title: Beta
-permalink: /beta/
-sitemap: false
+title: Lam Nguyen
+permalink: /
 ---
 
 <!doctype html>
@@ -12,23 +11,23 @@ sitemap: false
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{ site.title }}</title>
     <meta name="description" content="{{ site.description | strip }}" />
-    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="{{ page.url | absolute_url }}" />
     <!-- What Lam chose to show, from the board at /vision/. Only these copies are public. -->
     <meta name="shelf" content="https://firestore.googleapis.com/v1/projects/lamng3-vision/databases/(default)/documents/public/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400&display=swap" />
     <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}" />
-    <link rel="stylesheet" href="{{ '/assets/css/beta.css' | relative_url }}" />
+    <link rel="stylesheet" href="{{ '/assets/css/home.css' | relative_url }}" />
     <script>
       // Before anything is drawn, so the right side shows from the start
       document.documentElement.dataset.side = location.hash === "#life" ? "life" : "work";
     </script>
   </head>
-  <body class="beta">
+  <body class="home">
     <main>
       <header class="masthead">
-        <a class="name" href="{{ '/beta/' | relative_url }}">Lam Nguyen</a>
+        <a class="name" href="{{ '/' | relative_url }}">Lam Nguyen</a>
         <nav class="sides" aria-label="Sides">
           <a href="#work">work</a>
           <a href="#life">life</a>
@@ -56,6 +55,14 @@ sitemap: false
             I am a Member of Technical Staff at the Center for Materials Data Science, working on vector search and research computing, and a Software
             Engineer at Microsoft, working on agentic security.
           </p>
+          <p>Like the universe, my research interests are expanding:</p>
+          <ul class="interests">
+            <li><strong>Vector search</strong>: graph-based indexing, hardware-aware algorithms, and graph theory.</li>
+            <li><strong>Algorithms</strong>: batch-dynamic graphs, online refinement, tree search, and bandits.</li>
+            <li><strong>Agentic memory</strong>: memory tiers, eviction policies, and dreaming engines.</li>
+            <li><strong>Semantic data</strong>: ontology matching, dynamic knowledge bases, and governance.</li>
+            <li><strong>AI for science</strong>: scientific agents and hypothesis validation.</li>
+          </ul>
         </section>
 
         <section>
@@ -89,7 +96,7 @@ sitemap: false
           <a href="{{ '/notes/' | relative_url }}">Notes</a>
           <a href="{{ '/publications/' | relative_url }}">Publications</a>
           <a href="{{ '/resume/' | relative_url }}">Resume</a>
-          <a href="{{ '/' | relative_url }}">More about my work</a>
+          <a href="{{ '/about/' | relative_url }}">More about my work</a>
         </p>
       </div>
 
@@ -140,6 +147,6 @@ sitemap: false
         </nav>
       </div>
     </dialog>
-    <script defer src="{{ '/assets/js/beta.js' | relative_url }}"></script>
+    <script defer src="{{ '/assets/js/home.js' | relative_url }}"></script>
   </body>
 </html>

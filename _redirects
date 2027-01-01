@@ -2,6 +2,9 @@
 https://lamng3.netlify.app/*  https://lamng3.com/:splat  301!
 http://lamng3.netlify.app/*  https://lamng3.com/:splat  301!
 
+# The homepage was tried at /beta/ first.
+/beta  /  301!
+
 # LeetMath is hosted on Firebase Hosting and served here under /leetmath/ (proxy: the URL stays on lamng3.com).
 # No separate /leetmath -> /leetmath/ rule: Netlify ignores trailing slashes, so it would loop.
 /leetmath/*  https://leetmath-app.web.app/:splat  200!

@@ -1,4 +1,4 @@
-/* The beta homepage (/beta/): one page with two sides, work and life. It builds on site.css. */
+/* The homepage: one page with two sides, work and life. It builds on site.css. */
 
 :root {
   --paper: #ffffff;
@@ -22,7 +22,7 @@
   }
 }
 
-.beta {
+.home {
   background: var(--paper);
   transition: background 0.6s;
 }
@@ -32,7 +32,7 @@ html[data-side="life"] body [data-side="work"] {
   display: none;
 }
 
-.beta [data-side] {
+.home [data-side] {
   animation: arrive 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -43,7 +43,7 @@ html[data-side="life"] body [data-side="work"] {
   }
 }
 
-.beta .masthead {
+.home .masthead {
   margin-bottom: 0;
 }
 
@@ -85,43 +85,44 @@ html[data-side="life"] body [data-side="work"] {
   display: block;
   grid-column: 2;
   grid-row: 1;
-  width: 100%;
-  height: 340px;
+  justify-self: end;
+  width: 252px;
+  height: 280px;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.beta section {
+.home section {
   margin: 0 0 3rem;
 }
 
-.beta h2 {
+.home h2 {
   margin: 0 0 1.1rem;
 }
 
-.beta .notable > li {
+.home .notable > li {
   margin-bottom: 0.7rem;
 }
 
-.beta .notable p {
+.home .notable p {
   text-wrap: balance;
 }
 
-.beta .more {
+.home .more {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem 1.3rem;
 }
 
-.beta .topic {
+.home .topic {
   color: var(--muted);
 }
 
-.beta .contact {
+.home .contact {
   margin-top: 4rem;
 }
 
-.beta button {
+.home button {
   padding: 0;
   border: 0;
   background: none;
@@ -131,7 +132,7 @@ html[data-side="life"] body [data-side="work"] {
   cursor: pointer;
 }
 
-.beta :is(a, button, summary):focus-visible {
+.home :is(a, button, summary):focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 3px;
 }
@@ -608,7 +609,8 @@ html[data-side="life"] body [data-side="work"] {
   #dots {
     grid-column: 1;
     grid-row: 2;
-    height: 250px;
+    width: 100%;
+    height: 230px;
     margin-top: 0.75rem;
   }
 
@@ -616,7 +618,7 @@ html[data-side="life"] body [data-side="work"] {
     margin-top: 1rem;
   }
 
-  .beta .notable > li {
+  .home .notable > li {
     margin-bottom: 1.1rem;
   }
 
@@ -652,8 +654,8 @@ html[data-side="life"] body [data-side="work"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .beta,
-  .beta [data-side],
+  .home,
+  .home [data-side],
   .pile span,
   .pile img,
   .wall img {
