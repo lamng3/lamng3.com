@@ -14,6 +14,7 @@ permalink: /
     <link rel="canonical" href="{{ page.url | absolute_url }}" />
     <!-- What Lam chose to show, from the board at /vision/. Only these copies are public. -->
     <meta name="shelf" content="https://firestore.googleapis.com/v1/projects/lamng3-vision/databases/(default)/documents/public/" />
+    {% include share.liquid %}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400&display=swap" />
@@ -65,7 +66,7 @@ permalink: /
           </ul>
         </section>
 
-        <section>
+        <section class="named">
           <h2>Notable work</h2>
           <ul class="rows pairs">
             {% for p in site.data.projects %} {% if p.notable %} {%- assign href = p.links[0].url -%} {%- unless href contains '://' -%}{%- assign
@@ -78,7 +79,7 @@ permalink: /
           </ul>
         </section>
 
-        <section>
+        <section class="named">
           <h2>Recent notes</h2>
           <ul class="rows">
             {% assign recent = site.data.recent | sort: 'date' | reverse %} {% for r in recent limit: 3 %}
@@ -106,17 +107,17 @@ permalink: /
           <p id="soon" hidden>The first ones are coming&nbsp;soon.</p>
         </section>
 
-        <section id="music" hidden>
+        <section id="music" class="named" hidden>
           <h2>Music</h2>
           <ul class="rows tracks"></ul>
         </section>
 
-        <section id="photos" hidden>
+        <section id="photos" class="named" hidden>
           <h2>Photos</h2>
           <div class="albums"></div>
         </section>
 
-        <section id="writing" hidden>
+        <section id="writing" class="named" hidden>
           <h2>Writing</h2>
           <div class="rows pages"></div>
         </section>

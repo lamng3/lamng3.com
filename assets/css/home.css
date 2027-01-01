@@ -2,9 +2,7 @@
 
 :root {
   --paper: #ffffff;
-  --sun: #c84832;
   --dot: #b9b9c1;
-  --line: rgba(24, 24, 27, 0.09);
 }
 
 [data-side="life"] {
@@ -15,7 +13,6 @@
   :root {
     --paper: #09090b;
     --dot: #55555e;
-    --line: rgba(255, 255, 255, 0.09);
   }
 
   [data-side="life"] {
@@ -92,46 +89,7 @@ html[data-side="life"] body [data-side="work"] {
   height: 280px;
 }
 
-/* One grid for the whole page: names on the left, what they hold on the right, and a thin line above each section */
-.home section {
-  margin: 0 0 3.5rem;
-}
-
-.home section:not(.intro, [hidden]) {
-  display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
-  align-items: baseline;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--line);
-}
-
-.home h2 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.65;
-}
-
-/* Everything in a list is the same row: a title, a quiet detail on the right, and a thin line between two */
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.intro .rows {
-  border-top: 1px solid var(--line);
-}
-
-.rows > * {
-  position: relative;
-}
-
-.rows > * + * {
-  border-top: 1px solid var(--line);
-}
-
-.rows:not(.tracks) > li,
+/* The rows of music and writing. The grid, the rows, and the red dot are in site.css. */
 .pages summary,
 .tracks button:first-child {
   display: flex;
@@ -142,47 +100,8 @@ html[data-side="life"] body [data-side="work"] {
   font-size: 1rem;
 }
 
-.home section:not(.intro) .rows > :first-child:not(details, .tracks > li),
-.home section:not(.intro) .rows > :first-child > :is(summary, button) {
+.rows > :first-child > :is(summary, button) {
   padding-top: 0;
-}
-
-.rows.pairs > li {
-  display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
-  gap: 0.1rem 0;
-}
-
-.intro .pairs > li {
-  grid-template-columns: 10rem minmax(0, 1fr);
-}
-
-.rows strong {
-  font-weight: 500;
-}
-
-.rows strong,
-.rows b {
-  color: var(--text);
-}
-
-.rows > li > a {
-  text-decoration: none;
-}
-
-/* The whole row leads to the page */
-.rows > li > a::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-.rows small,
-.rows time {
-  flex: none;
-  color: var(--muted);
-  font-size: 0.92rem;
-  font-variant-numeric: tabular-nums;
 }
 
 .rows b,
@@ -191,42 +110,17 @@ html[data-side="life"] body [data-side="work"] {
   font: 400 1.45rem/1.25 var(--serif);
 }
 
-/* The red dot marks where the reader is: the row or the album under the mouse, and the text that is open */
-.rows > li:has(> a)::after,
-.pages summary::after,
 .covers h3::after {
-  content: "";
-  position: absolute;
-  bottom: 1.4rem;
-  left: -1.15rem;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--sun);
-  opacity: 0;
-  transform: scale(0.3);
-  transition:
-    opacity 0.35s,
-    transform 0.35s;
+  top: calc(50% - 3px);
 }
 
-.covers h3::after {
-  bottom: calc(50% - 3.5px);
-}
-
-.pages [open] > summary::after,
-.rows > li:has(> a:focus-visible)::after {
+.pages [open] > summary::after {
   opacity: 1;
   transform: none;
 }
 
-@media (hover: hover) {
-  .rows > li:hover::after,
-  .pages summary:hover::after,
-  .covers > div:hover h3::after {
-    opacity: 1;
-    transform: none;
-  }
+.home .intro {
+  margin: 0 0 3.5rem;
 }
 
 .home .more {
@@ -263,7 +157,7 @@ html[data-side="life"] body [data-side="work"] {
   outline-offset: 3px;
 }
 
-/* Photos: an open album is wider than the page. Its name and its song stay on the left, beside its photos. */
+/* Photos: an open album is wider than the page. Its name stays on the left, beside its photos. */
 #photos {
   align-items: start;
   scroll-margin-top: 1rem;
@@ -294,26 +188,6 @@ html[data-side="life"] body [data-side="work"] {
 
 .label .kinds {
   margin-top: 0.75rem;
-}
-
-.kinds {
-  display: flex;
-  gap: 1.1rem;
-}
-
-.kinds button {
-  min-height: 2.75rem;
-  color: var(--muted);
-}
-
-.kinds button:hover,
-.kinds [aria-pressed="true"] {
-  color: var(--text);
-}
-
-.kinds [aria-pressed="true"] {
-  text-decoration: underline;
-  text-underline-offset: 6px;
 }
 
 /* Albums: each one is its cover, and opens to show all of its photos */
@@ -691,23 +565,8 @@ html[data-side="life"] body [data-side="work"] {
     margin-top: 1rem;
   }
 
-  /* Room for the play sign and the red dot beside the titles */
-  .home main {
-    padding-inline: 1.5rem;
-  }
-
-  .home section:not(.intro, [hidden]),
-  .open .albums,
-  .rows.pairs > li {
+  .open .albums {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .home section {
-    margin-bottom: 3rem;
-  }
-
-  .home h2 {
-    margin-bottom: 1rem;
   }
 
   .covers small span {
@@ -775,7 +634,6 @@ html[data-side="life"] body [data-side="work"] {
 @media (prefers-reduced-motion: reduce) {
   .home,
   .home [data-side],
-  .rows ::after,
   .pile img,
   .figure img {
     transition: none;

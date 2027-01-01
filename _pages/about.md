@@ -16,33 +16,32 @@ description: >-
   <p><strong>I build semantic data infrastructure for trustworthy AI agents.</strong></p>
   <p>I am a Member of Technical Staff at the Center for Materials Data Science, working on vector search and research computing, and a Software Engineer at Microsoft, working on agentic security. I want agents to get the right context, from the right source, at a bounded cost. I apply methods from <em>databases</em> and <em>algorithms</em> to LLM reasoning: vector search, agent memory, and fast, verifiable query processing.</p>
   <p>Like the universe, my research interests are expanding:</p>
-  <ul class="interests">
-    <li><strong>Vector search</strong>: graph-based indexing, hardware-aware algorithms, and graph theory.</li>
-    <li><strong>Algorithms</strong>: batch-dynamic graphs, online refinement, tree search, and bandits.</li>
-    <li><strong>Agentic memory</strong>: memory tiers, eviction policies, and dreaming engines.</li>
-    <li><strong>Semantic data</strong>: ontology matching, dynamic knowledge bases, and governance.</li>
-    <li><strong>AI for science</strong>: scientific agents and hypothesis validation.</li>
+  <ul class="rows pairs">
+    <li><strong>Vector search</strong><span>graph-based indexing, hardware-aware algorithms, and graph theory.</span></li>
+    <li><strong>Algorithms</strong><span>batch-dynamic graphs, online refinement, tree search, and bandits.</span></li>
+    <li><strong>Agentic memory</strong><span>memory tiers, eviction policies, and dreaming engines.</span></li>
+    <li><strong>Semantic data</strong><span>ontology matching, dynamic knowledge bases, and governance.</span></li>
+    <li><strong>AI for science</strong><span>scientific agents and hypothesis validation.</span></li>
   </ul>
 </section>
 
-<section id="work">
-  <p class="list-label">Notable work:</p>
-  <ul class="notable">
+<section id="work" class="named">
+  <h2>Notable work</h2>
+  <div>
+  <ul class="rows pairs">
     {% for p in site.data.projects %}
       {% if p.notable %}
         {%- assign href = p.links[0].url -%}
         {%- unless href contains '://' -%}{%- assign href = href | relative_url -%}{%- endunless -%}
         <li>
           <a class="notable-name" href="{{ href }}">{{ p.title }}<span class="arrow" aria-hidden="true">↗</span></a>
-          <div>
-            <p class="notable-blurb">{{ p.blurb }}</p>
-            {% if p.stat %}<p class="notable-stat">{{ p.stat }}</p>{% endif %}
-          </div>
+          <span>{{ p.blurb }}{% if p.stat %}<small>{{ p.stat }}</small>{% endif %}</span>
         </li>
       {% endif %}
     {% endfor %}
   </ul>
   <p class="more"><a href="{{ '/projects/' | relative_url }}">All projects</a> · <a href="{{ '/resume/' | relative_url }}">Resume</a></p>
+  </div>
 </section>
 
 <section id="background" class="intro">
@@ -51,9 +50,9 @@ description: >-
   <p>Reaching me is O(log log log n), technically polylog and practically a constant. Feel free to reach out at <strong>lamng3.work [at] gmail [dot] com</strong> to talk about any of the above.</p>
 </section>
 
-<section id="experience">
+<section id="experience" class="named">
   <h2>Experience</h2>
-  <ul class="timeline">
+  <ul class="rows">
     <li><span><strong>Center for Materials Data Science</strong> · Member of Technical Staff</span><time>2026–Present</time></li>
     <li><span><strong>Microsoft</strong> · Software Engineer</span><time>2025–Present</time></li>
     <li><span><strong>Center for Materials Data Science</strong> · Affiliate Researcher</span><time>2025–2026</time></li>
@@ -64,25 +63,28 @@ description: >-
   </ul>
 </section>
 
-<section id="publications">
+<section id="publications" class="named">
   <h2>Selected publications</h2>
-  <ol class="entries pubs">
+  <div>
+  <ul class="rows">
     {% for pub in site.data.publications %}
       {% if pub.selected %}
         <li>
-          <span class="authors">{{ pub.authors }}.</span>
-          <a class="ptitle" href="{{ '/publications/' | append: pub.slug | append: '/' | relative_url }}">{{ pub.title }}.</a>
-          <span class="venue">{{ pub.venue }}</span>, {{ pub.year }}.
-          {% if pub.pdf %}{%- assign pdf_url = pub.pdf -%}{%- unless pdf_url contains '://' -%}{%- assign pdf_url = pdf_url | relative_url -%}{%- endunless -%}<a href="{{ pdf_url }}">[PDF]</a>{% endif %}
-          {% for link in pub.links %}{% if link.label == 'Code' %}<a href="{{ link.url }}">[Code]</a>{% endif %}{% endfor %}
+          <div>
+            <a href="{{ '/publications/' | append: pub.slug | append: '/' | relative_url }}">{{ pub.title }}</a>
+            <small>{{ pub.authors }}</small>
+            <small class="venue">{{ pub.venue }}</small>
+          </div>
+          <small>{{ pub.year }}</small>
         </li>
       {% endif %}
     {% endfor %}
-  </ol>
+  </ul>
   <p class="more"><a href="{{ '/publications/' | relative_url }}">All publications</a></p>
+  </div>
 </section>
 
-<section id="services">
+<section id="services" class="named">
   <h2>Services</h2>
   <p>Co-reviewer, IEEE BigData 2024.</p>
 </section>
