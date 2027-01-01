@@ -304,6 +304,26 @@ p {
   text-wrap: balance;
 }
 
+/* A second column of details, and links of their own inside a row */
+.rows > li > div + div {
+  flex: none;
+  text-align: right;
+}
+
+.rows > li > span {
+  text-wrap: balance;
+}
+
+.rows .links a {
+  position: relative;
+  z-index: 1;
+  margin-right: 0.75rem;
+}
+
+.named .rows + .more {
+  margin-top: 0.75rem;
+}
+
 .rows .venue {
   font: italic 400 1.05rem/1.5 var(--serif);
 }
@@ -2208,7 +2228,7 @@ button.sticky-kind {
   margin-left: auto;
 }
 
-.kinds {
+.sticky-kinds {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
@@ -2604,6 +2624,10 @@ a.bookmarklet {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+p + .chapters {
+  margin-top: 1.75rem;
 }
 
 .chapters li {

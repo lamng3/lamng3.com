@@ -22,7 +22,10 @@ description: "Study notes from the books and courses I am working through, one p
           <a href="{{ book.url | relative_url }}">{{ book.title }}</a>
           <small>{{ book.by }}</small>
         </div>
-        <small>{{ nb_written }} of {{ nb_total }} {{ book.unit | default: 'chapter' }}s</small>
+        <div>
+          <small>{{ nb_written }} of {{ nb_total }} {{ book.unit | default: 'chapter' }}s</small>
+          {% if nb_updated != '' %}<small><time datetime="{{ nb_updated }}">{{ nb_updated | date: '%b %-d, %Y' }}</time></small>{% endif %}
+        </div>
       </li>
     {% endfor %}
   </ul>

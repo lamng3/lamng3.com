@@ -74,6 +74,10 @@ description: >-
             <a href="{{ '/publications/' | append: pub.slug | append: '/' | relative_url }}">{{ pub.title }}</a>
             <small>{{ pub.authors }}</small>
             <small class="venue">{{ pub.venue }}</small>
+            <small class="links">
+              {% if pub.pdf %}{%- assign pdf_url = pub.pdf -%}{%- unless pdf_url contains '://' -%}{%- assign pdf_url = pdf_url | relative_url -%}{%- endunless -%}<a href="{{ pdf_url }}">PDF</a>{% endif %}
+              {% for link in pub.links %}{% if link.label == 'Code' %}<a href="{{ link.url }}">Code</a>{% endif %}{% endfor %}
+            </small>
           </div>
           <small>{{ pub.year }}</small>
         </li>

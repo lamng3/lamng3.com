@@ -39,7 +39,7 @@ description: Study notes on algorithms, data structures, and the systems built o
       {% assign n = topic.sections | size %}
       <li>
         <a href="{{ topic_url | relative_url }}">{{ topic.title }}</a>
-        <small>{% if n == 0 %}problem list{% else %}{{ n }} technique{% if n != 1 %}s{% endif %}{% endif %} · <time datetime="{{ topic_page.last_updated | date: '%Y-%m-%d' }}">{{ topic_page.last_updated | date: '%b %Y' }}</time></small>
+        <small>{% if n == 0 %}problem list{% else %}{{ n }} technique{% if n != 1 %}s{% endif %}{% endif %} · <time datetime="{{ topic_page.last_updated | date: '%Y-%m-%d' }}">{{ topic_page.last_updated | date: '%b %-d, %Y' }}</time></small>
       </li>
     {% endfor %}
   </ul>
