@@ -589,6 +589,10 @@ html[data-side="life"] body [data-side="work"] {
   padding: 1.5rem 0 2.5rem;
 }
 
+.pages .text .kinds {
+  margin: -0.75rem 0 0.4rem;
+}
+
 .pages .text p {
   margin: 0 0 0.9em;
   font: 400 1.22rem/1.62 var(--serif);

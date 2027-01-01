@@ -407,13 +407,14 @@
   const SHELF = $("meta[name=shelf]").content;
   const MONTHS = "January February March April May June July August September October November December".split(" ");
   const month = (m) => (/^\d{4}-\d\d$/.test(m) ? `${MONTHS[m.slice(5) - 1]}\u00a0${m.slice(0, 4)}` : "");
-  async function field(id, name) {
-    const r = await fetch(`${SHELF}${encodeURIComponent(id)}?mask.fieldPaths=${name}`);
-    if (r.status === 404) return null;
+  async function fields(id, ...names) {
+    const r = await fetch(`${SHELF}${encodeURIComponent(id)}?${names.map((n) => "mask.fieldPaths=" + n).join("&")}`);
+    if (r.status === 404) return names.map(() => null);
     if (!r.ok) throw new Error("BUSY");
-    const v = (await r.json()).fields?.[name];
-    return v ? v.bytesValue ?? v.stringValue : null;
+    const found = (await r.json()).fields || {};
+    return names.map((n) => found[n]?.bytesValue ?? found[n]?.stringValue ?? null);
   }
+  const field = async (id, name) => (await fields(id, name))[0];
   const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
   const pictures = new Map();
   const image = (id, name) => {
@@ -987,6 +988,25 @@
     paint();
   }
 
+  // A text with an English version: the original comes first, and the reader chooses
+  function tongues(show) {
+    const box = make("div", { className: "kinds" });
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Language");
+    for (const [lang, name] of [
+      ["vi", "Tiếng Việt"],
+      ["en", "English"],
+    ]) {
+      const b = make("button", { type: "button", lang, textContent: name, ariaPressed: String(lang === "vi") });
+      b.addEventListener("click", () => {
+        for (const other of box.children) other.ariaPressed = String(other === b);
+        show(lang === "en");
+      });
+      box.append(b);
+    }
+    return box;
+  }
+
   function letters(all) {
     $("#writing").hidden = !all.length;
     // A reflection that closes a year, from 2025 on, is dated December 31
@@ -1005,20 +1025,26 @@
         );
         page.addEventListener("toggle", async () => {
           if (!page.open || text.children.length) return;
-          let words;
+          let words, en, by;
           try {
-            words = await field(l.id, "text");
+            [words, en, by] = await fields(l.id, "text", "en", "enNote");
           } catch {
             words = null;
           }
           if (words === null) return (page.open = false);
-          if (vietnamese(words)) text.lang = "vi";
-          text.replaceChildren(
-            ...words
-              .split(/\n+/)
-              .filter((t) => t.trim())
-              .map((textContent) => make("p", { textContent }))
-          );
+          const body = make("div");
+          const show = (english) => {
+            body.lang = english || !vietnamese(words) ? "en" : "vi";
+            body.replaceChildren(
+              ...(english ? en : words)
+                .split(/\n+/)
+                .filter((t) => t.trim())
+                .map((textContent) => make("p", { textContent })),
+              ...(english && by ? [make("small", { textContent: by })] : [])
+            );
+          };
+          show(false);
+          text.replaceChildren(...(en ? [tongues(show)] : []), body);
         });
         return page;
       })
