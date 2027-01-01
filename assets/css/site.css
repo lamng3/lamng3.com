@@ -212,6 +212,10 @@ p {
   border-top: 1px solid var(--rule);
 }
 
+.named > h2 {
+  padding-right: 0.5rem;
+}
+
 .named > h2,
 .resume h2 {
   margin: 0;
@@ -308,10 +312,6 @@ p {
 .rows > li > div + div {
   flex: none;
   text-align: right;
-}
-
-.rows > li > span {
-  text-wrap: balance;
 }
 
 .rows .links a {
@@ -585,9 +585,12 @@ footer p {
     display: inline-block;
     margin-bottom: 0.25rem;
   }
+  /* The five tabs on one line */
   .sitenav {
-    gap: 0.4rem 1rem;
-    font-size: 0.95rem;
+    justify-content: space-between;
+    gap: 0.4rem 0.5rem;
+    width: 100%;
+    font-size: clamp(0.8rem, 3.7vw, 0.95rem);
   }
 }
 
