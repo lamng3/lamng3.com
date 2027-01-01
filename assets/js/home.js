@@ -11,7 +11,6 @@
 
   // ---------- the dots: 365 of them, the same ones on both sides ----------
   const audio = new Audio();
-  let music = null; // the songs of this page, for an album that has one of them
   const cv = $("#dots");
   const g = cv.getContext("2d");
   const N = 365;
@@ -468,7 +467,7 @@
         })
       );
       if (open !== null && room.dataset.album === open) {
-        // Only the photos change, so that the album's song plays on
+        // Only the photos change, and the cover stays
         room.querySelector(".kinds")?.replaceWith(kinds);
         room.querySelector(".wall").replaceWith(wall(shown.slice(1), alike(list)));
         return;
@@ -508,9 +507,6 @@
       const was = open;
       open = albums.has(name) ? name : null;
       only = "";
-      const own = ownSong(songOf(albums.get(open)));
-      if (own) music.open(own); // this runs from a tap, so the browser lets it start
-      else music.close();
       if (box.open) box.close();
       const end = () => (open === null ? coverOf(was) : $(".book button", room));
       const change = async () => {
@@ -527,52 +523,11 @@
     const alike = (list) => (key) => list.every((p) => p[key] === list[0][key]);
     const inside = (list, kinds) => {
       const same = alike(list);
-      const song = songOf(list);
       const line = [same("place") && list[0].place, when(list)].filter(Boolean).join(", ");
       return [
-        make(
-          "div",
-          { className: "label" },
-          back,
-          make("h3", { textContent: open }),
-          make("small", { textContent: line }),
-          ...(ownSong(song) ? [music.row(ownSong(song))] : song ? [tune(song)] : []),
-          ...kinds
-        ),
+        make("div", { className: "label" }, back, make("h3", { textContent: open }), make("small", { textContent: line }), ...kinds),
         make("div", { className: "book" }, figure(list[0], same), wall(shown.slice(1), same)),
       ];
-    };
-    // The song of an album is one of this page's songs ("song:" and its id), which starts when the album is opened,
-    // or a YouTube video and the second it starts at. YouTube wants its video to be seen, and nothing is asked of it before a tap.
-    const songOf = (list) => list?.find((p) => /^[\w-]{11}(@\d{1,5})?$/.test(p.tune) || (p.tune?.startsWith("song:") && music.has(p.tune.slice(5))));
-    const ownSong = (p) => (p?.tune.startsWith("song:") ? p.tune.slice(5) : "");
-    const tune = (p) => {
-      const [id, from] = p.tune.split("@");
-      const row = make("div", { className: "tune" });
-      const start = make("button", { type: "button", textContent: p.tuneName || "Play the song" });
-      const stop = make("button", { type: "button", className: "stop", textContent: "Stop" });
-      const link = make("a", {
-        href: `https://www.youtube.com/watch?v=${id}`,
-        target: "_blank",
-        rel: "noopener noreferrer",
-        textContent: "Open in YouTube",
-      });
-      start.onclick = () => {
-        music.close();
-        audio.pause();
-        const film = make("iframe", {
-          title: p.tuneName || "The song of this album",
-          allow: "autoplay; encrypted-media; fullscreen; picture-in-picture",
-          referrerPolicy: "strict-origin-when-cross-origin", // YouTube does not play without knowing which site asks
-        });
-        const first = from ? `&start=${from}` : "";
-        film.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&loop=1&playlist=${id}${first}`;
-        row.replaceChildren(film, stop, link);
-        stop.focus({ preventScroll: true });
-      };
-      stop.onclick = () => row.replaceChildren(start);
-      row.append(start);
-      return row;
     };
     const figure = (p, same) => {
       const b = make("button", { type: "button" }, make("img", { alt: "" }));
@@ -696,7 +651,6 @@
     let now = -1;
     let asked = 0;
     let awake = false;
-    let album = false; // an open album started the music, so it repeats, and stops when the album is closed
     const heard = new Map();
     const real = () => audio.src && !audio.src.startsWith("data:");
     // The dots follow the song that is playing
@@ -714,10 +668,6 @@
         const on = i === now && real() && !audio.paused;
         b.classList.toggle("on", on);
         b.setAttribute("aria-label", `${on ? "Pause" : "Play"} ${all[i].title}`);
-        for (const other of document.querySelectorAll(`.tune [data-song="${all[i].id}"]`)) {
-          other.classList.toggle("on", on);
-          other.setAttribute("aria-label", b.getAttribute("aria-label"));
-        }
       });
     // Below the song that was chosen: a line that waves where it is loud, to drag or tap, and ten seconds back or forward
     const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -900,35 +850,6 @@
       else if (audio.paused) audio.play().catch(() => {});
       else audio.pause();
     };
-    const find = (id) => all.findIndex((s) => s.id === id);
-    music = {
-      has: (id) => find(id) >= 0,
-      open(id) {
-        const i = find(id);
-        if (i === now && real() && !audio.paused) return; // it is on already
-        album = true;
-        play(i);
-      },
-      close() {
-        if (!album) return;
-        album = false;
-        asked++;
-        audio.pause();
-        list.children[now].firstChild.classList.remove("wait");
-        if (!files.has(all[now].id)) audio.removeAttribute("src"); // it had not all arrived, so the next tap starts again
-        paint();
-      },
-      row(id) {
-        const b = make("button", { type: "button", textContent: all[find(id)].title });
-        b.dataset.song = id;
-        b.onclick = () => {
-          album = true;
-          press(find(id));
-        };
-        requestAnimationFrame(paint);
-        return make("div", { className: "tune" }, b);
-      },
-    };
     list.replaceChildren(
       ...all.map((s, i) => {
         const b = make(
@@ -937,27 +858,13 @@
           make("b", { textContent: s.title }),
           make("time", { textContent: s.seconds ? clock(s.seconds) : "" })
         );
-        b.onclick = () => {
-          album = false;
-          press(i);
-        };
+        b.onclick = () => press(i);
         const li = make("li", {}, b);
         if (s.note) li.append(make("p", { textContent: s.note }));
-        if (s.made)
-          li.append(
-            make("p", {
-              className: "made",
-              textContent: s.made
-                .split("\n")
-                .map((x) => x.replace(/ /g, "\u00a0"))
-                .join(", "),
-            })
-          );
         return li;
       })
     );
     audio.onplay = audio.onpause = () => {
-      if (!audio.paused) document.querySelector(".tune .stop")?.click(); // one song at a time
       paint();
       dance();
     };
@@ -973,7 +880,7 @@
       audio.currentTime = t;
       if (go) audio.play().catch(() => {});
     };
-    audio.onended = () => real() && (album ? play(now) : all.length > 1 && play(now + 1));
+    audio.onended = () => real() && all.length > 1 && play(now + 1);
     audio.ontimeupdate = audio.onseeked = () => real() && where();
     // The same from the lock screen of a phone, or the keys of a keyboard
     if ("mediaSession" in navigator)

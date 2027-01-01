@@ -187,7 +187,6 @@ html[data-side="life"] body [data-side="work"] {
 
 .rows b,
 .albums h3,
-.tune > button:first-child,
 #photo h3 {
   font: 400 1.45rem/1.25 var(--serif);
 }
@@ -293,8 +292,8 @@ html[data-side="life"] body [data-side="work"] {
   margin-top: 1.5rem;
 }
 
-.label .tune > button:first-child {
-  font-size: 1.2rem;
+.label .kinds {
+  margin-top: 0.75rem;
 }
 
 .kinds {
@@ -369,27 +368,14 @@ html[data-side="life"] body [data-side="work"] {
   width: min(100%, 78vh * var(--ratio));
 }
 
-/* The song of an album */
-.tune {
-  margin-top: 1.25rem;
-}
-
-.tune > button:first-child {
-  display: inline-flex;
-  align-items: baseline;
-  min-height: 2.75rem;
-}
-
 /* Play and pause, in thin lines. They stand in the margin, so that every title starts at the same edge. */
-.tracks button:first-child,
-.tune > button:first-child {
+.tracks button:first-child {
   position: relative;
   margin-left: -1.25rem;
   padding-left: 1.25rem;
 }
 
-.tracks button:first-child::before,
-.tune > button:first-child::before {
+.tracks button:first-child::before {
   content: "";
   position: absolute;
   left: 0;
@@ -401,37 +387,13 @@ html[data-side="life"] body [data-side="work"] {
   --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 13' fill='none' stroke='%23000' stroke-width='1.25' stroke-linejoin='round'%3E%3Cpath d='M1 1.2L10 6.5L1 11.8Z'/%3E%3C/svg%3E");
 }
 
-.tracks button:first-child:hover::before,
-.tune > button:first-child:hover::before {
+.tracks button:first-child:hover::before {
   background: var(--text);
 }
 
-.tracks .on:first-child::before,
-.tune > .on:first-child::before {
+.tracks .on:first-child::before {
   background: var(--text);
   --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 13' fill='none' stroke='%23000' stroke-width='1.25' stroke-linecap='round'%3E%3Cpath d='M3 1.5V11.5M8 1.5V11.5'/%3E%3C/svg%3E");
-}
-
-.tune iframe {
-  display: block;
-  width: min(100%, 26rem);
-  min-height: 200px;
-  aspect-ratio: 16 / 9;
-  border: 0;
-  border-radius: 3px;
-  background: #000;
-}
-
-.tune .stop,
-.tune a {
-  margin-right: 1.25rem;
-  min-height: 2.75rem;
-  color: var(--muted);
-}
-
-.tune .stop:hover,
-.tune a:hover {
-  color: var(--text);
 }
 
 .home .back {
@@ -601,7 +563,7 @@ html[data-side="life"] body [data-side="work"] {
   min-height: 2.75rem;
 }
 
-/* Music: the song and its length, then a note and its key ingredients */
+/* Music: the song and its length, then a note */
 .tracks > li {
   padding-bottom: 1rem;
 }
@@ -617,15 +579,10 @@ html[data-side="life"] body [data-side="work"] {
 }
 
 /* What Lam wrote about a song or a photo */
-.tracks p:not(.made),
+.tracks p,
 .figure span,
 #photo p {
   font: italic 400 1.15rem/1.4 var(--serif);
-}
-
-.tracks .made {
-  margin-top: 0.15rem;
-  font-size: 0.92rem;
 }
 
 /* The line of a song, with the red dot at its place, to drag or tap */
