@@ -21,57 +21,110 @@
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  // Work: a layered graph for vector search. Every dot of an upper layer is also in the layer below it.
+  // Work: a layered graph for vector search that spells LAM on every layer, with 16, 64 and 285 dots.
+  // Every dot of an upper layer is also in the layer below it, and the links follow the strokes of the letters.
   const SIZES = [285, 64, 16];
+  const TALL = 0.34; // the height of the letters, when the whole name is 1 wide
   const near = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
-  const spread = (count) => {
-    const found = [];
-    while (found.length < count) {
-      let best = null;
-      let far = -1;
-      for (let k = 0; k < 12; k++) {
-        const p = [random(), random()];
-        const d = Math.min(...found.map((q) => near(p, q)), 9);
-        if (d > far) [best, far] = [p, d];
-      }
-      found.push(best);
-    }
-    return found;
+  const between = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  const pen = (x, y) => [x, y * TALL];
+  const [top, left, right] = [pen(0.47, 0), pen(0.31, 1), pen(0.63, 1)];
+  const bar = [between(top, left, 0.64), between(top, right, 0.64)];
+  const M = [pen(0.72, 1), pen(0.72, 0), pen(0.86, 0.74), pen(1, 0), pen(1, 1)];
+  const STROKES = [[pen(0, 0), pen(0, 1)], [pen(0, 1), pen(0.2, 1)], [left, top], [top, right], bar, ...M.slice(1).map((p, i) => [M[i], p])];
+  const reach = ([x, y]) =>
+    Math.min(
+      ...STROKES.map(([a, b]) => {
+        const k = ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / near(a, b);
+        return near([x, y], between(a, b, Math.max(0, Math.min(1, k))));
+      })
+    );
+  const long = STROKES.map(([a, b]) => Math.sqrt(near(a, b)));
+  const onStroke = () => {
+    let k = random() * long.reduce((a, b) => a + b);
+    const s = long.findIndex((l) => (k -= l) <= 0);
+    return between(...STROKES[s], 1 + k / long[s]);
   };
-  const points = spread(SIZES[0]); // the first ones are far apart, so they make good upper layers
+  const THICK = 0.025;
+  const inStroke = () => {
+    const [x, y] = onStroke();
+    const turned = random() * 7;
+    const off = THICK * Math.sqrt(random());
+    return [x + Math.cos(turned) * off, y + Math.sin(turned) * off];
+  };
+  const points = [pen(0, 0), pen(0, 0.5), pen(0, 1), pen(0.2, 1), left, bar[0], top, bar[1], right, ...M, pen(0.72, 0.5), pen(1, 0.5)];
+  while (points.length < SIZES[0]) {
+    let best = null;
+    let far = -1;
+    for (let k = 0; k < 90; k++) {
+      const p = points.length < SIZES[1] ? onStroke() : inStroke();
+      const d = Math.min(...points.map((q) => near(p, q)));
+      if (d > far) [best, far] = [p, d];
+    }
+    points.push(best);
+  }
   const layers = SIZES.map((count, level) => {
     const own = points.slice(0, count);
+    const along = (p, q) => [0.2, 0.4, 0.6, 0.8].every((k) => reach(between(p, q, k)) < (THICK * 1.15) ** 2);
     const links = own.map((p, i) =>
       own
         .map((q, j) => [near(p, q), j])
         .filter(([, j]) => j !== i)
         .sort((a, b) => a[0] - b[0])
-        .slice(0, 6)
+        .slice(0, 15)
+        .filter(([, j]) => along(p, own[j]))
+        .slice(0, 5)
         .map(([, j]) => j)
     );
     links.forEach((list, i) => list.forEach((j) => links[j].includes(i) || links[j].push(i)));
+    // The shortest link joins one letter to the next
+    for (;;) {
+      const joined = new Set([0]);
+      for (const i of joined) for (const j of links[i]) joined.add(j);
+      if (joined.size === count) break;
+      let best = [9];
+      for (const i of joined) own.forEach((q, j) => joined.has(j) || (near(own[i], q) < best[0] && (best = [near(own[i], q), i, j])));
+      links[best[1]].unshift(best[2]);
+      links[best[2]].unshift(best[1]);
+    }
     return { count, links, first: SIZES.slice(0, level).reduce((a, b) => a + b, 0) };
   });
-  const place = (level, [u, v]) => {
-    const wide = Math.min(W * 0.92, H * 1.45);
-    const slant = wide * 0.24;
-    const high = H * 0.2;
-    return [W / 2 + (u - 0.5) * (wide - slant) + (0.5 - v) * slant, H * [0.8, 0.47, 0.17][level] + (v - 0.5) * high * [1.35, 1, 0.75][level]];
+  const place = (level, [x, y]) => {
+    const wide = Math.min(W * 0.94, H * 1.5);
+    const slant = wide * 0.075;
+    return [
+      W / 2 + (x - 0.5) * (wide - slant) + (0.5 - y / TALL) * slant,
+      H * ([0.79, 0.44, 0.15][level] + (y / TALL - 0.5) * [0.34, 0.25, 0.19][level]),
+    ];
   };
-  // From the top layer down, always step to the neighbor closest to the target
+  // From the top layer down: always look next at the dot closest to the target, until none in the layer is closer
   function search(target) {
     const path = [];
-    let at = 0;
+    let here = 0;
     for (let level = 2; level >= 0; level--) {
-      path.push([level, at]);
-      for (;;) {
-        const next = layers[level].links[at].reduce((a, b) => (near(points[b], target) < near(points[a], target) ? b : a), at);
-        if (next === at) break;
-        path.push([level, (at = next)]);
+      const { count, links } = layers[level];
+      const off = (i) => near(points[i], target);
+      let goal = 0;
+      for (let i = 1; i < count; i++) if (off(i) < off(goal)) goal = i;
+      const came = new Map([[here, -1]]);
+      const open = [here];
+      while (!came.has(goal)) {
+        const next = open.reduce((a, b) => (off(b) < off(a) ? b : a));
+        open.splice(open.indexOf(next), 1);
+        for (const j of links[next]) if (!came.has(j)) open.push(j) && came.set(j, next);
       }
+      const steps = [];
+      for (let i = goal; i >= 0; i = came.get(i)) steps.unshift([level, i]);
+      path.push(...steps);
+      here = goal;
     }
     return path;
   }
+  // Something to search for: of two random dots, the one further along the name
+  const wish = () => {
+    const [a, b] = [0, 1].map(() => points[Math.floor(random() * SIZES[0])]);
+    return a[0] > b[0] ? a : b;
+  };
   // The searches on show: the last one is current, and the ones before it are fading out
   let trails = [];
   let over = false; // while the mouse is on the graph, it chooses what to search for
@@ -196,10 +249,12 @@
     });
     moved = jump || calm ? -1e9 : now;
     trails = [];
-    if (side === "work") seek(points[Math.floor(random() * SIZES[0])], { wait: 700 });
+    if (side === "work") seek(pen(1, 1), { wait: 700, pace: 3000 }); // the first one goes from the L to the end of the M
     cv.setAttribute(
       "aria-label",
-      side === "work" ? "A graph in three layers, and the path a vector search takes through it" : `Dots in the shape of ${subject()[1]}`
+      side === "work"
+        ? "LAM, spelled by the dots of a graph in three layers, and the path a vector search takes through it"
+        : `Dots in the shape of ${subject()[1]}`
     );
     run();
   }
@@ -216,7 +271,7 @@
     }
     return t;
   }
-  function seek(target, { wait = 0, pace = 1700, fade = 700 } = {}) {
+  function seek(target, { wait = 0, pace = 2400, fade = 700 } = {}) {
     const began = performance.now() + (calm ? 0 : wait);
     if (calm) trails = [];
     const last = trails[trails.length - 1];
@@ -313,20 +368,20 @@
     frame = requestAnimationFrame(tick);
   }
   const next = () => {
-    if (side === "work") return seek(points[Math.floor(random() * SIZES[0])]);
+    if (side === "work") return seek(wish());
     turn++;
     arrange();
   };
   const wait = () => {
     clearInterval(timer);
-    if (!calm && !(over && side === "work")) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 3600 : 4200);
+    if (!calm && !(over && side === "work")) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 4600 : 4200);
   };
   const aimAt = (e) => {
     if (side !== "work") return;
     const box = cv.getBoundingClientRect();
     const x = e.clientX - box.left;
     const y = e.clientY - box.top;
-    const level = [0, 1, 2].reduce((a, b) => (Math.abs(place(b, [0.5, 0.5])[1] - y) < Math.abs(place(a, [0.5, 0.5])[1] - y) ? b : a));
+    const level = [0, 1, 2].reduce((a, b) => (Math.abs(place(b, pen(0.5, 0.5))[1] - y) < Math.abs(place(a, pen(0.5, 0.5))[1] - y) ? b : a));
     const off = (p) => near(place(level, p), [x, y]);
     let best = 0;
     for (let i = 1; i < SIZES[0]; i++) if (off(points[i]) < off(points[best])) best = i;
@@ -346,7 +401,7 @@
     if (!over) return;
     over = false;
     if (side !== "work") return;
-    if (!calm) seek(points[Math.floor(random() * SIZES[0])], { wait: 500 });
+    if (!calm) seek(wish(), { wait: 500 });
     wait();
   });
   cv.addEventListener("click", (e) => {
