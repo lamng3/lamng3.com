@@ -447,7 +447,7 @@
   let at = 0;
   function photos(all) {
     const section = $("#photos");
-    const wall = $(".wall", section);
+    const room = $(".albums", section);
     const kinds = $(".kinds", section);
     section.hidden = !all.length;
     const has = Object.keys(KINDS).filter((k) => all.some((p) => p.kind === k));
@@ -471,11 +471,30 @@
     let columns = 0;
     const lay = () => {
       seen.disconnect();
-      shown = all.filter((p) => !only || p.kind === only);
-      columns = wall.clientWidth < 640 ? 2 : 3;
+      columns = room.clientWidth < 640 ? 2 : 3;
+      // photos that share an album name hang together; the newest album comes first, and photos without one come last
+      const albums = new Map();
+      for (const p of all) if (!only || p.kind === only) albums.set(p.album || "", [...(albums.get(p.album || "") || []), p]);
+      const sets = [...albums].sort((a, b) => !a[0] - !b[0]);
+      shown = sets.flatMap((s) => s[1]);
+      room.replaceChildren(...sets.map(([name, list]) => album(name, list, sets.length > 1)));
+      for (const b of kinds.children) b.setAttribute("aria-pressed", b.value === only);
+    };
+    const album = (name, list, more) => {
+      const same = (key) => list.every((p) => p[key] === list[0][key]);
+      const months = list.map((p) => p.month).sort();
+      const when = same("month") ? month(months[0]) : `${month(months[0])} – ${month(months.at(-1))}`;
+      // what the photos have in common is written once, under the name of the album
+      const line = [same("place") && list[0].place, when].filter(Boolean).join(", ");
+      const head = name
+        ? [make("h3", { textContent: name }), make("small", { textContent: line })]
+        : more
+          ? [make("h3", { textContent: "More photos" })]
+          : [];
+      const wall = make("div", { className: "wall" });
       const cols = Array.from({ length: columns }, () => make("div"));
       const tall = cols.map(() => 0);
-      shown.forEach((p, i) => {
+      list.forEach((p) => {
         const c = tall.indexOf(Math.min(...tall));
         tall[c] += p.h / p.w + 0.2;
         const b = make("button", { type: "button", value: p.id }, make("img", { alt: "" }));
@@ -483,7 +502,7 @@
         b.style.aspectRatio = `${+p.w} / ${+p.h}`;
         if (/^#\w{6}$/.test(p.tint)) b.style.background = p.tint;
         b.onclick = () => {
-          turnTo(i);
+          turnTo(shown.indexOf(p));
           $("#photo").showModal();
         };
         cols[c].append(
@@ -491,13 +510,19 @@
             "div",
             {},
             b,
-            make("p", {}, p.place || "", make("small", { textContent: month(p.month) }), ...(p.note ? [make("span", { textContent: p.note })] : []))
+            make(
+              "p",
+              {},
+              name && same("place") ? "" : p.place || "",
+              ...(name && same("month") ? [] : [make("small", { textContent: month(p.month) })]),
+              ...(p.note ? [make("span", { textContent: p.note })] : [])
+            )
           )
         );
         seen.observe(b);
       });
-      wall.replaceChildren(...cols);
-      for (const b of kinds.children) b.setAttribute("aria-pressed", b.value === only);
+      wall.append(...cols);
+      return make("div", { className: "album" }, ...head, wall);
     };
     kinds.onclick = (e) => {
       if (!e.target.value) return;
@@ -505,7 +530,7 @@
       lay();
     };
     lay();
-    new ResizeObserver(() => wall.clientWidth && (wall.clientWidth < 640 ? 2 : 3) !== columns && lay()).observe(section);
+    new ResizeObserver(() => room.clientWidth && (room.clientWidth < 640 ? 2 : 3) !== columns && lay()).observe(section);
   }
   const box = $("#photo");
   async function turnTo(i) {

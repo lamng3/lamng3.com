@@ -171,6 +171,26 @@ html[data-side="life"] body [data-side="work"] {
   text-underline-offset: 6px;
 }
 
+.album + .album {
+  margin-top: 4rem;
+}
+
+.album h3 {
+  margin: 0;
+  font: 400 1.6rem/1.2 var(--serif);
+}
+
+.album > small {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.album > :is(h3, small) + .wall {
+  margin-top: 1.25rem;
+}
+
 .wall {
   display: flex;
   align-items: flex-start;
@@ -224,6 +244,7 @@ html[data-side="life"] body [data-side="work"] {
 
 .wall span {
   display: block;
+  text-wrap: balance;
   margin-top: 0.35rem;
 }
 
