@@ -148,7 +148,7 @@
   let frame = 0;
   let moved = -1e9;
   let side = "";
-  const MORPH = 2200; // from one picture to the next
+  const MORPH = 1800; // from one picture to the next
   const SIZE = 1.85; // how many pixels one step is on the page of a drawing
   const LINE = 1.25; // how wide its lines are
   const color = (name) => {
@@ -291,7 +291,8 @@
   };
   const wait = () => {
     clearInterval(timer);
-    if (!calm) timer = setInterval(() => visible && !document.hidden && next(), 7500);
+    // The sun of the work side is slower than the drawings of the life side
+    if (!calm) timer = setInterval(() => visible && !document.hidden && next(), side === "work" ? 7500 : 4800);
   };
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
